@@ -81,7 +81,7 @@ struct VesselCommands: Commands {
             .keyboardShortcut("i", modifiers: .command)
             .disabled(!model.onboarding.completed)
             Button("Import Game Folder…") {
-                if let url = Panels.pickFolder(title: "Choose a game folder you own") {
+                if let url = Panels.pickFolder(title: "Choose a game folder") {
                     model.importFolder(url, bottleID: nil)
                 }
             }
@@ -120,9 +120,6 @@ struct VesselCommands: Commands {
             }
             Button("Copy Diagnostics") { model.copyDiagnostics() }
                 .keyboardShortcut("d", modifiers: [.command, .option])
-            Button("Download Game Porting Toolkit") {
-                if let url = GPTKImporter.downloadPage { NSWorkspace.shared.open(url) }
-            }
         }
     }
 }

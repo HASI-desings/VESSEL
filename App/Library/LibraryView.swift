@@ -47,7 +47,7 @@ struct LibraryView: View {
     private var emptyState: some View {
         EmptyStateView(symbol: "gamecontroller.fill",
                        title: "Your library is empty",
-                       message: "Install Steam, Epic or another official launcher, run a game installer you own, or import a game folder. You can also drop a .exe anywhere in this window.") {
+                       message: "Install Steam, Epic or another official launcher, run any game installer, or import a game folder. You can also drop a .exe anywhere in this window.") {
             Button("Add a Game") { model.showAddGame = true }
                 .buttonStyle(EmberButtonStyle())
                 .accessibilityIdentifier("library.addGame")

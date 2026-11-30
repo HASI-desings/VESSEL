@@ -105,12 +105,12 @@ struct WelcomeStep: View {
                 .scaleEffect(appear ? 1 : 0.6)
                 .opacity(appear ? 1 : 0)
             VStack(alignment: .leading, spacing: 14) {
-                Text("Play the games\nyou already own.")
+                Text("Windows games.\nOn your Mac.")
                     .font(Theme.display(52))
                     .foregroundStyle(Theme.bone)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("onboarding.welcome.title")
-                Text("\(AppIdentity.name) runs Windows games on your Mac using Wine and Apple's Game Porting Toolkit. Setup takes about five minutes — we'll check your Mac, download the Wine runtime and connect Apple's D3DMetal graphics layer.")
+                Text("\(AppIdentity.name) runs Windows games on your Mac using Wine and D3DMetal. Setup takes a few minutes — we'll check your Mac, download the Wine runtime and, optionally, plug in D3DMetal for faster graphics.")
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.ash)
                     .frame(maxWidth: 560, alignment: .leading)
@@ -123,7 +123,7 @@ struct WelcomeStep: View {
                     .buttonStyle(EmberButtonStyle(large: true))
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("onboarding.getStarted")
-                Text("Only games you legally own · No piracy, ever")
+                Text("Steam · Epic · GOG · EA · Ubisoft · Battle.net · any .exe")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.smoke)
             }
@@ -349,9 +349,9 @@ struct ToolkitStep: View {
     @State private var dropTargeted = false
 
     var body: some View {
-        StepScaffold(overline: "Step 3 · Apple Game Porting Toolkit",
-                     title: model.isToolkitInstalled ? "D3DMetal is connected" : "Import Game Porting Toolkit",
-                     message: "Apple's D3DMetal translates DirectX 11/12 to Metal for much better performance. Apple doesn't allow redistributing it, so download it free with your Apple ID and hand it to \(AppIdentity.name).",
+        StepScaffold(overline: "Step 3 · D3DMetal (optional)",
+                     title: model.isToolkitInstalled ? "D3DMetal is connected" : "Add D3DMetal graphics",
+                     message: "D3DMetal (from Game Porting Toolkit) translates DirectX 11/12 to Metal for much better performance. If you have the toolkit .dmg or a folder containing D3DMetal, drop it here. Otherwise skip — games run with WineD3D and you can add it later in Settings.",
                      titleID: "onboarding.toolkit.title") {
             VStack(alignment: .leading, spacing: 14) {
                 if model.isToolkitInstalled {
@@ -361,9 +361,8 @@ struct ToolkitStep: View {
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.bone)
                     }
                 } else {
-                    instruction(1, "Open developer.apple.com/games and sign in with a free Apple ID.")
-                    instruction(2, "Download “Game Porting Toolkit” (the .dmg, version 2.0 or newer).")
-                    instruction(3, "Drop the .dmg here, or click Choose File. \(AppIdentity.name) finds and verifies the D3DMetal libraries.")
+                    instruction(1, "Drop a Game Porting Toolkit .dmg (2.0+) or any folder that contains D3DMetal.framework.")
+                    instruction(2, "\(AppIdentity.name) mounts it, finds redist/lib and verifies the libraries automatically.")
                     dropZone
                 }
                 if let error = model.toolkitError {
@@ -375,12 +374,6 @@ struct ToolkitStep: View {
             Button("Back") { model.goToOnboardingStep(.runtime) }
                 .buttonStyle(GhostButtonStyle())
                 .accessibilityIdentifier("onboarding.back")
-            if !model.isToolkitInstalled {
-                Button("Open Apple Developer") {
-                    if let url = GPTKImporter.downloadPage { NSWorkspace.shared.open(url) }
-                }
-                .buttonStyle(GhostButtonStyle())
-            }
             Spacer()
             if model.isToolkitInstalled {
                 Button("Continue") { model.goToOnboardingStep(.finish) }
@@ -418,7 +411,7 @@ struct ToolkitStep: View {
                 Text("Mounting and validating…").font(.system(size: 13)).foregroundStyle(Theme.ash)
             } else {
                 Image(systemName: "arrow.down.doc.fill").font(.system(size: 28)).foregroundStyle(Theme.solar)
-                Text("Drop Game_Porting_Toolkit.dmg here").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.bone)
+                Text("Drop the toolkit .dmg or D3DMetal folder here").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.bone)
                 Button("Choose File…") {
                     if let url = Panels.pickFileOrFolder(title: "Choose the Game Porting Toolkit .dmg or its folder",
                                                          types: Panels.diskImages + [.folder]) {
@@ -471,8 +464,8 @@ struct FinishStep: View {
                 .foregroundStyle(Theme.bone)
                 .accessibilityIdentifier("onboarding.finish.title")
             Text(model.isToolkitInstalled
-                 ? "D3DMetal is active. Next: install Steam or another launcher, or import a game folder you own."
-                 : "Games will use WineD3D for now. Import Game Porting Toolkit any time in Settings for better performance.")
+                 ? "D3DMetal is active. Next: install Steam or another launcher, run an installer, or import a game folder."
+                 : "Games will use WineD3D for now. Add D3DMetal any time in Settings → Runtime for better performance.")
                 .font(.system(size: 15)).foregroundStyle(Theme.ash)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Enter Library") { model.finishOnboarding() }

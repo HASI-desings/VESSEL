@@ -131,8 +131,10 @@ private final class DownloadTask: NSObject, URLSessionDataDelegate, @unchecked S
                 let task = session.dataTask(with: request)
                 dataTask = task
                 startedAt = Date()
+                let alreadyCancelled = failure is CancellationError
                 lock.unlock()
                 task.resume()
+                if alreadyCancelled { task.cancel() }
             }
         } onCancel: {
             self.cancel()

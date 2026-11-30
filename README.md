@@ -3,8 +3,8 @@
 </p>
 
 <h1 align="center">VESSEL</h1>
-<p align="center"><b>Play the Windows games you already own — on your Apple Silicon Mac.</b><br>
-Wine + Apple's Game Porting Toolkit (D3DMetal), wrapped in a native, cinematic macOS app.</p>
+<p align="center"><b>Windows games on your Apple Silicon Mac.</b><br>
+Wine + D3DMetal, wrapped in a native, cinematic macOS app.</p>
 
 <p align="center">
   <a href="https://github.com/HASI-desings/VESSEL/releases/latest"><b>⬇ Download the latest .dmg</b></a> ·
@@ -16,12 +16,12 @@ Wine + Apple's Game Porting Toolkit (D3DMetal), wrapped in a native, cinematic m
 
 ## What is VESSEL?
 
-VESSEL is a free Mac app that lets you run Windows games you have **legally bought** — through Steam, Epic, GOG, EA, Ubisoft or Battle.net, from an installer you own, or from a game folder you already have.
+VESSEL is a free Mac app that runs Windows games — through Steam, Epic, GOG, EA, Ubisoft or Battle.net, from any installer, or from a game folder you already have.
 
 Under the hood it uses two pieces of technology:
 
 - **Wine** — translates Windows programs into something macOS understands. VESSEL downloads a pinned, checksum-verified build automatically.
-- **Apple's Game Porting Toolkit (D3DMetal)** — Apple's own translator that turns DirectX 11/12 graphics into Metal, the Mac's graphics engine. Apple doesn't let anyone redistribute it, so VESSEL walks you through downloading it yourself (free) and imports it.
+- **D3DMetal (from Game Porting Toolkit)** — Apple's translator that turns DirectX 11/12 graphics into Metal, the Mac's graphics engine. It's optional: if you have the toolkit `.dmg` or a folder containing D3DMetal, VESSEL imports it in one drag. Without it, games use WineD3D.
 
 Think of a **bottle** as a little Windows PC living inside a folder on your Mac. You install launchers and games into it, and VESSEL plays them.
 
@@ -51,7 +51,7 @@ The short version: **single-player and story games usually work. Online games wi
 
 - A Mac with **Apple Silicon** (M1, M2, M3, M4 or newer). Intel Macs are not supported — VESSEL will tell you and stop.
 - **macOS 14 Sonoma or newer.**
-- A free **Apple ID** (to download Game Porting Toolkit from Apple).
+- *Optional:* a Game Porting Toolkit `.dmg` (2.0+) or a folder containing `D3DMetal.framework`, for faster DirectX 11/12 graphics.
 - About **20 GB of free space** for the runtime and a bottle, **plus the size of your games**.
 - An internet connection for setup. Rosetta 2 is installed for you if it's missing.
 
@@ -85,17 +85,14 @@ If **Rosetta 2** is missing, click **Install Rosetta** and confirm. (It's Apple'
 ### 2. Wine runtime
 Click **Download Wine**. VESSEL downloads Wine (about 185 MB) from the well-known [Gcenx macOS Wine builds](https://github.com/Gcenx/macOS_Wine_builds), checks its **SHA-256 fingerprint** against the value pinned in the app (so a corrupted or tampered file is rejected), unpacks it and test-runs it. If your connection drops, click **Resume Download**.
 
-### 3. Game Porting Toolkit (D3DMetal)
-This gives you much better graphics performance. Here's exactly how to get it:
+### 3. D3DMetal (optional)
+D3DMetal gives much better graphics performance in DirectX 11/12 games. It's part of Game Porting Toolkit; VESSEL doesn't bundle it.
 
-1. Click **Open Apple Developer** in VESSEL (or go to **[developer.apple.com/games/game-porting-toolkit](https://developer.apple.com/games/game-porting-toolkit/)**).
-2. Click **Download** and **sign in with your Apple ID**. If it's the first time, accept the Apple Developer agreement — a free account is enough, no payment needed.
-3. On the downloads page, find **"Game Porting Toolkit"** (version **2.0 or newer**) and download the **`.dmg`** file. *(If you can't find it, use the search box on [developer.apple.com/download/all](https://developer.apple.com/download/all/?q=game%20porting%20toolkit).)*
-4. Back in VESSEL, **drag the `.dmg` onto the drop zone**, or click **Choose File…** and pick it in your Downloads folder.
-5. VESSEL opens the disk image in the background, finds `D3DMetal.framework`, checks it's a genuine Mac library and copies it in. You'll see **"D3DMetal is connected"**.
+1. If you have the **Game Porting Toolkit `.dmg`** (version 2.0 or newer), **drag it onto the drop zone**, or click **Choose File…**.
+2. You can also pick a mounted toolkit volume or **any folder that contains `redist/lib`** with `D3DMetal.framework` inside.
+3. VESSEL opens the disk image in the background, finds `D3DMetal.framework`, checks it's a genuine Mac library and copies it in. You'll see **"D3DMetal is connected"**.
 
-> Already opened the .dmg yourself? You can also pick the mounted volume or any folder that contains `redist/lib`.
-> In a hurry? **Skip for now** — games run with WineD3D, and you can import the toolkit later in **Settings → Runtime**.
+Don't have it? Click **Skip for now** — games run with WineD3D, and you can add D3DMetal later in **Settings → Runtime**.
 
 ### 4. Done
 Click **Enter Library**. VESSEL creates your first bottle ("Main", Windows 10) in the background — it takes about a minute.
@@ -106,16 +103,16 @@ Click **Enter Library**. VESSEL creates your first bottle ("Main", Windows 10) i
 
 1. In the Library, click **Add Game** (⌘N) → **Store Launcher**.
 2. Pick **Steam**, **Epic Games Launcher**, **GOG Galaxy**, **EA app**, **Ubisoft Connect** or **Battle.net**.
-   VESSEL downloads the official installer **directly from the company's own servers** and runs it inside your bottle.
+   VESSEL downloads the installer straight from the store's servers and runs it inside your bottle.
 3. When the launcher opens, **sign in with your account** and install games **exactly like on a Windows PC**.
 4. Back in VESSEL, click the **↻ (Scan)** button in the Library. Steam games are found automatically from Steam's own records; other games are found from their Start Menu shortcuts.
 5. Click a game's cover, then **Play**.
 
 **Tip:** You can always launch the store itself from the Library — it's added as a game tile.
 
-## Adding games you already have
+## Adding games from installers or folders
 
-**From an installer** (GOG offline installers, discs, publisher downloads):
+**From an installer** (GOG offline installers, discs, any setup `.exe`/`.msi`):
 Add Game → **Installer** → choose the `.exe` or `.msi`. When it finishes, VESSEL scans the bottle and adds the game. You can also simply **drag a `.msi` onto the window**.
 
 **From a game folder** (e.g. copied from another PC or an external drive):
@@ -251,8 +248,8 @@ Tagging `v*` builds, ad-hoc signs and packages a `.dmg` with an Applications sho
 - **License:** VESSEL is released under the **MIT License** (see [LICENSE](LICENSE)). It was written from scratch and does **not** reuse code from Whisky or CrossOver.
 - **[Wine](https://www.winehq.org)** — the Wine project, LGPL-2.1+. VESSEL downloads unmodified builds; it does not bundle Wine.
 - **[Gcenx macOS Wine builds](https://github.com/Gcenx/macOS_Wine_builds)** — prebuilt Wine for macOS by Gcenx; the pinned runtime comes from here.
-- **Apple Game Porting Toolkit / D3DMetal** — © Apple Inc. Never redistributed by VESSEL; you download it from Apple under Apple's terms.
+- **Apple Game Porting Toolkit / D3DMetal** — © Apple Inc. Not bundled with VESSEL; you import it yourself.
 - **[Whisky](https://github.com/Whisky-App/Whisky)** and **CrossOver** — inspiration for what a great Wine front-end can be. No code was copied.
 - **[SteamGridDB](https://www.steamgriddb.com)** — optional cover art.
 
-VESSEL **never downloads or facilitates pirated content**. Games are installed only through official launchers, installers you own, or folders you already have. All trademarks belong to their owners; VESSEL is not affiliated with Apple, Valve, Epic Games, CD PROJEKT, Electronic Arts, Ubisoft, Blizzard or Microsoft.
+All trademarks belong to their owners; VESSEL is not affiliated with Apple, Valve, Epic Games, CD PROJEKT, Electronic Arts, Ubisoft, Blizzard or Microsoft.

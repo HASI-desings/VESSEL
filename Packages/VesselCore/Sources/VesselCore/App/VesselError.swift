@@ -113,9 +113,9 @@ public enum VesselError: Error, LocalizedError, Equatable, Sendable {
         case .runtimeNotInstalled, .runtimeBroken:
             return "Open Settings → Runtime and click “Reinstall Runtime”."
         case .gptkNotFound, .gptkInvalid:
-            return "Download “Game Porting Toolkit” from developer.apple.com/games and pick the .dmg (or the mounted folder containing redist/lib)."
+            return "Pick the Game Porting Toolkit .dmg, or a folder that contains redist/lib with D3DMetal.framework."
         case .diskImageMountFailed:
-            return "Re-download the .dmg from developer.apple.com — the file may be incomplete."
+            return "The .dmg may be incomplete. Mount it yourself in Finder and pick the mounted folder instead."
         case .bottleNotFound:
             return "Refresh the Bottles list or create a new bottle."
         case .bottleAlreadyExists, .invalidName:

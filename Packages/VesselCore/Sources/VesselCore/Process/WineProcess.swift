@@ -90,6 +90,15 @@ public final class WineProcess: Identifiable, @unchecked Sendable {
         }
     }
 
+    /// Like `waitForExit`, but terminates the process if the awaiting task is cancelled.
+    public func waitForExitTerminatingOnCancel() async -> Int32 {
+        await withTaskCancellationHandler {
+            await waitForExit()
+        } onCancel: {
+            self.terminate()
+        }
+    }
+
     public func terminate() {
         if process.isRunning { process.terminate() }
     }

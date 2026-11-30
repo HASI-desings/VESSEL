@@ -62,7 +62,7 @@ struct AddGameSheet: View {
             .padding(.horizontal, 24)
 
             HStack {
-                Text("Only install games you own. \(AppIdentity.name) never downloads games itself.")
+                Text("Tip: drag any .exe, .msi or game folder onto the main window.")
                     .font(.system(size: 11)).foregroundStyle(Theme.smoke)
                 Spacer()
                 Button("Close") { dismiss() }.buttonStyle(GhostButtonStyle()).keyboardShortcut(.cancelAction)
@@ -107,7 +107,7 @@ struct AddGameSheet: View {
 
     private var installer: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Run the setup program for a game you own — from GOG, a disc image or a publisher's website. When it finishes, \(AppIdentity.name) scans the bottle and adds what it finds.")
+            Text("Run any Windows setup program (.exe or .msi) — from GOG, a disc image or a website. When it finishes, \(AppIdentity.name) scans the bottle and adds what it finds.")
                 .font(.system(size: 13)).foregroundStyle(Theme.ash).fixedSize(horizontal: false, vertical: true)
             Button {
                 if let url = Panels.pickFile(title: "Choose an installer (.exe or .msi)", types: Panels.installers) {

@@ -98,12 +98,10 @@ private struct RuntimeSettings: View {
                 Button("Check Now") { model.checkForRuntimeUpdate(force: true) }.buttonStyle(GhostButtonStyle())
             }
             Divider().overlay(Theme.hairline)
-            Overline(text: "Game Porting Toolkit")
+            Overline(text: "D3DMetal")
             SettingRow(title: model.isToolkitInstalled ? "D3DMetal \(model.runtimeInfo?.gptk?.version ?? "") active" : "Not imported",
-                       detail: "Download it free from developer.apple.com with your Apple ID, then import the .dmg here.") {
+                       detail: "Import a Game Porting Toolkit .dmg or any folder containing D3DMetal.framework.") {
                 HStack {
-                    Button("Get It") { if let url = GPTKImporter.downloadPage { NSWorkspace.shared.open(url) } }
-                        .buttonStyle(GhostButtonStyle())
                     Button(model.toolkitImporting ? "Importing…" : "Import…") {
                         if let url = Panels.pickFileOrFolder(title: "Choose the Game Porting Toolkit .dmg or folder",
                                                              types: Panels.diskImages + [.folder]) {

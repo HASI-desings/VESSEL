@@ -9,8 +9,8 @@ public struct GPTKInfo: Codable, Sendable, Equatable {
 
 /// Imports Apple's Game Porting Toolkit (D3DMetal) from the user's own download.
 ///
-/// VESSEL never ships these files. The user downloads the toolkit from developer.apple.com
-/// and hands us either the `.dmg` or a folder; we locate `redist/lib`, validate it and copy it.
+/// VESSEL does not bundle these files. The user hands us a toolkit `.dmg` or a folder;
+/// we locate `redist/lib`, validate it and copy it.
 public struct GPTKImporter: Sendable {
     public let paths: AppPaths
 
@@ -22,8 +22,6 @@ public struct GPTKImporter: Sendable {
         paths.gptkRoot.appendingPathComponent("lib", isDirectory: true)
     }
 
-    public static let downloadPage = URL(string: "https://developer.apple.com/games/game-porting-toolkit/")
-    public static let downloadsPortal = URL(string: "https://developer.apple.com/download/all/?q=game%20porting%20toolkit")
 
     /// Imports from a `.dmg` or a folder and returns validated metadata.
     public func importToolkit(from source: URL) async throws -> GPTKInfo {

@@ -26,6 +26,5 @@ Third-party components (not included in this repository or the app bundle):
 - Wine (https://www.winehq.org) is licensed under the GNU LGPL 2.1+. VESSEL
   downloads an unmodified macOS build of Wine at first launch from
   https://github.com/Gcenx/macOS_Wine_builds.
-- Apple Game Porting Toolkit / D3DMetal is Apple's property and is never
-  redistributed by VESSEL. Users download it themselves from
-  developer.apple.com under Apple's license terms.
+- Apple Game Porting Toolkit / D3DMetal is Apple's property and is not
+  bundled with VESSEL. Users import it themselves.

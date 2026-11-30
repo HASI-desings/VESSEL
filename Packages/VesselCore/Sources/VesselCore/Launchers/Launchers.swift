@@ -48,7 +48,7 @@ public enum Launchers {
         installedExecutable: #"C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe"#,
         launchArguments: "-opengl -SkipBuildPatchPrereq",
         accentHex: "#E7E7E7", symbol: "square.stack.3d.up",
-        note: "Sign in with your Epic account, then install games you own.")
+        note: "Sign in with your Epic account, then install your games.")
 
     public static let gog = OfficialLauncher(
         id: "gog", name: "GOG Galaxy", vendor: "CD PROJEKT",

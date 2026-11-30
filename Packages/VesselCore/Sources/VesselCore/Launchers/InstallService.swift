@@ -45,7 +45,8 @@ public final class InstallService: @unchecked Sendable {
         settings.launchArguments = launcher.installerArguments.joined(separator: " ")
         let process = try await bottles.launch(program: installer, in: bottle, settings: settings,
                                                displayName: "\(launcher.name) installer")
-        _ = await process.waitForExit()
+        _ = await process.waitForExitTerminatingOnCancel()
+        try Task.checkCancellation()
         try? await bottles.waitForWineserver(bottle, timeout: 20)
         progress(.scanning)
         defer { progress(.done) }
@@ -68,7 +69,7 @@ public final class InstallService: @unchecked Sendable {
         settings.backend = .wineD3D
         let process = try await bottles.launch(program: url, in: bottle, settings: settings,
                                                displayName: "Installer \(url.deletingPathExtension().lastPathComponent)")
-        let code = await process.waitForExit()
+        let code = await process.waitForExitTerminatingOnCancel()
         progress(.done)
         // Many installers return non-zero on "reboot required"; only treat obvious crashes as failures.
         if code < 0 || code > 255 {
