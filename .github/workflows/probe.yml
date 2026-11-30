@@ -5,20 +5,10 @@ on:
     paths: ['.github/workflows/probe.yml']
 jobs:
   probe:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15]
+    runs-on: macos-15
     steps:
       - shell: bash {0}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sw_vers; uname -m; ls /Applications | grep -i xcode; xcodebuild -version; swift --version
-          brew install xcodegen >/dev/null 2>&1; xcodegen --version
-          /usr/bin/pgrep oahd && echo ROSETTA_RUNNING; ls /Library/Apple/usr/share/rosetta || echo no-rosetta-dir
-          arch -x86_64 /usr/bin/true && echo X86_OK
-          df -h /
-          curl -sL -o w.tar.xz https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-osx64.tar.xz && shasum -a 256 w.tar.xz && ls -l w.tar.xz && tar -tJf w.tar.xz | head -40
-          tar -tJf w.tar.xz | grep -E 'wine/bin/' | head -40
-          W=$(tar -tJf w.tar.xz | grep -E 'bin/wine$' | head -1); tar -xJf w.tar.xz; ls "$(dirname "$W")"; file "$W"; time "$W" --version
-          ls "$(dirname "$W")/../lib/wine"; ls "$(dirname "$W")/../lib/wine/x86_64-windows" | grep -i d3d
+          curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/Gcenx/macOS_Wine_builds/releases?per_page=30" | jq -r '.[] | .tag_name + "  " + ([.assets[] | .name + "=" + (.size|tostring) + "=" + (.digest // "")] | join(" , "))'
