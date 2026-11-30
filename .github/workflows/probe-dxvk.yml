@@ -13,10 +13,8 @@ jobs:
       - shell: bash {0}
         run: |
           set -x
-          curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/Gcenx/DXVK-macOS/releases?per_page=5" | jq -r '.[] | .tag_name + "  " + ([.assets[] | .name + "=" + (.size|tostring) + "=" + (.browser_download_url) + "=" + (.digest // "")] | join(" , "))'
-          URL=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/Gcenx/DXVK-macOS/releases?per_page=5" | jq -r '[.[].assets[] | select(.name|test("tar")) ][0].browser_download_url')
-          echo "URL=$URL"
-          mkdir dxvk && curl -sL "$URL" -o dxvk.tar && shasum -a 256 dxvk.tar && tar -xf dxvk.tar -C dxvk && find dxvk | head -40
+          curl -sL https://github.com/Gcenx/DXVK-macOS/releases/download/v1.10.3-20230507-repack/dxvk-macOS-async-v1.10.3-20230507-repack.tar.gz -o dxvk.tgz
+          shasum -a 256 dxvk.tgz; mkdir dxvk && tar -xzf dxvk.tgz -C dxvk && find dxvk -name "*.dll"
           # Wine
           curl -sL -o w.tar.xz https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-macos-x64.tar.xz && tar -xJf w.tar.xz
           W="$PWD/Wine Stable.app/Contents/Resources/wine/bin/wine"
@@ -24,9 +22,7 @@ jobs:
           "$W" wineboot --init; "$W"server -w
           sudo apt-get >/dev/null 2>&1; brew install mingw-w64 >/dev/null 2>&1
           x86_64-w64-mingw32-gcc -O2 -o d3d.exe Tests/Integration/d3d11test.c -ld3d11
-          echo "=== wined3d vulkan verbose"
-          WINE_D3D_CONFIG=renderer=vulkan WINEDEBUG=fixme-all,warn+d3d,warn+vkd3d "$W" d3d.exe 2>&1 | grep -v mvk-info | grep -v "^\s*VK_" | grep -v validate_state | tail -40
-          echo "=== dxvk"
-          X64=$(find dxvk -type d -name x64 | head -1); echo "X64=$X64"; ls "$X64"
+                    echo "=== dxvk"
+          X64=$(dirname "$(find dxvk -name d3d11.dll | grep -E 'x64|x86_64' | head -1)"); echo "X64=$X64"; ls "$X64"
           cp "$X64"/*.dll "$WINEPREFIX/drive_c/windows/system32/"
-          WINEDLLOVERRIDES="d3d11,dxgi,d3d10core=n,b" DXVK_LOG_LEVEL=info "$W" d3d.exe 2>&1 | grep -v mvk-info | grep -v "^\s*VK_" | tail -40
+          WINEDLLOVERRIDES="d3d11,dxgi,d3d10core=n,b" DXVK_LOG_LEVEL=info "$W" d3d.exe 2>&1 | grep -v "mvk-info" | grep -E "info:|warn:|err:|D3D11|hr=" | tail -60
