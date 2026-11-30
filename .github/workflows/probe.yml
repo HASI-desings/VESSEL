@@ -5,7 +5,11 @@ on:
     paths: ['.github/workflows/probe.yml']
 jobs:
   probe:
-    runs-on: macos-14
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
     steps:
       - run: |
           sw_vers; uname -m; ls /Applications | grep -i xcode; xcodebuild -version; swift --version
