@@ -1,0 +1,17 @@
+name: probe
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/probe.yml']
+jobs:
+  probe:
+    runs-on: macos-14
+    steps:
+      - run: |
+          sw_vers; uname -m; ls /Applications | grep -i xcode; xcodebuild -version; swift --version
+          which xcodegen brew; brew info xcodegen | head -3
+          /usr/bin/pgrep oahd && echo ROSETTA_RUNNING; ls /Library/Apple/usr/share/rosetta || echo no-rosetta-dir
+          arch -x86_64 /usr/bin/true && echo X86_OK
+          df -h /
+          curl -sL -o w.tar.xz https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.0_1/wine-stable-11.0_1-osx64.tar.xz && shasum -a 256 w.tar.xz && ls -l w.tar.xz && tar -tJf w.tar.xz | head -40
+          tar -tJf w.tar.xz | grep -E 'wine/bin/' | head -40
