@@ -18,6 +18,7 @@ final class VESSELUITests: XCTestCase {
     private func launch(_ arguments: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["VESSEL_HOME"] = home.path
+        app.launchEnvironment["VESSEL_UITEST"] = "1"
         app.launchArguments = arguments
         app.launch()
         return app

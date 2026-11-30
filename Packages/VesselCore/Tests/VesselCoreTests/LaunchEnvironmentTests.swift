@@ -50,6 +50,30 @@ final class LaunchEnvironmentTests: XCTestCase {
         XCTAssertEqual(config.arguments, [game.path, "-windowed", #"-profile C:\My Saves"#, "-fps", "60"])
     }
 
+    func testDXVKEnvironment() {
+        let config = LaunchEnvironment.build(wine: wine, prefix: prefix, program: game, settings: GameSettings(),
+                                             effectiveBackend: .dxvk, host: host)
+        XCTAssertEqual(config.environment["WINEDLLOVERRIDES"], "d3d11,d3d10core=n,b")
+        XCTAssertEqual(config.environment["WINE_D3D_CONFIG"], "renderer=vulkan")
+        XCTAssertEqual(config.environment["DXVK_ASYNC"], "1")
+        XCTAssertNil(config.environment["DYLD_FALLBACK_LIBRARY_PATH"])
+    }
+
+    func testDXVKDeploymentCopiesDLLsIntoBottle() throws {
+        let paths = try TestSupport.paths()
+        let runtime = RuntimeManager(paths: paths)
+        try TestSupport.write("dxvk64", to: runtime.dxvkDirectory.appendingPathComponent("x64/d3d11.dll"))
+        try TestSupport.write("dxvk32", to: runtime.dxvkDirectory.appendingPathComponent("x32/d3d11.dll"))
+        let bottle = paths.bottlesRoot.appendingPathComponent("B")
+        try TestSupport.write("wine", to: bottle.appendingPathComponent("drive_c/windows/system32/d3d11.dll"))
+        try FileManager.default.createDirectory(at: bottle.appendingPathComponent("drive_c/windows/syswow64"),
+                                                withIntermediateDirectories: true)
+        XCTAssertTrue(runtime.isDXVKInstalled)
+        try runtime.deployDXVK(into: bottle)
+        XCTAssertEqual(try String(contentsOf: bottle.appendingPathComponent("drive_c/windows/system32/d3d11.dll"), encoding: .utf8), "dxvk64")
+        XCTAssertEqual(try String(contentsOf: bottle.appendingPathComponent("drive_c/windows/syswow64/d3d11.dll"), encoding: .utf8), "dxvk32")
+    }
+
     func testWindowedModeUsesVirtualDesktop() {
         var settings = GameSettings()
         settings.windowMode = .windowed

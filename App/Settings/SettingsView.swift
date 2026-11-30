@@ -51,7 +51,7 @@ private struct GeneralSettings: View {
     var body: some View {
         SettingsPage {
             Overline(text: "Defaults")
-            SettingRow(title: "Graphics backend for new games", detail: "D3DMetal is fastest for DirectX 11/12. WineD3D works without the toolkit.") {
+            SettingRow(title: "Graphics backend for new games", detail: "D3DMetal is fastest (needs the toolkit). Without it, games use the included DXVK.") {
                 Picker("", selection: $model.settings.defaultBackend) {
                     ForEach(GraphicsBackend.allCases) { Text($0.shortName).tag($0) }
                 }

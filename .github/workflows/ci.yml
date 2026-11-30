@@ -107,8 +107,15 @@ jobs:
         run: swift build -c release --product vesselctl
       - name: System check
         run: Packages/VesselCore/.build/release/vesselctl system
-      - name: Download, verify (SHA-256) and install the pinned Wine runtime
-        run: Packages/VesselCore/.build/release/vesselctl install-runtime
+      - name: Fetch bundled runtime archives (as the release build does)
+        run: scripts/fetch-bundled-runtime.sh "$RUNNER_TEMP/bundled"
+      - name: Install Wine + DXVK from the bundled archives (offline path, SHA-256 verified)
+        env:
+          VESSEL_BUNDLED_RUNTIME: ${{ runner.temp }}/bundled
+        run: |
+          Packages/VesselCore/.build/release/vesselctl install-runtime | tee install.log
+          grep -q "DXVK installed: true" install.log
+          test ! -e "$VESSEL_HOME/Caches/Downloads/wine-stable-11.0_1-macos-x64.tar.xz.part" && echo "No download happened"
       - name: wine --version
         run: Packages/VesselCore/.build/release/vesselctl wine-version
       - name: Create bottle (wineboot)
@@ -121,11 +128,10 @@ jobs:
         run: |
           Packages/VesselCore/.build/release/vesselctl run "${{ steps.bottle.outputs.id }}" "$PWD/testbin/hello.exe" \
             --expect "Hello from VESSEL! Windows 10.0" --expect 'arg[3]=C:\My Saves' --args '-fps 60 "C:\My Saves"' --timeout 300
-      - name: Direct3D 11 device (WineD3D → Vulkan/MoltenVK)
+      - name: Direct3D 11 device through DXVK (what DX10/11 games need without D3DMetal)
         run: |
-          ls Packages/../vessel-home/Runtime/wined3d/lib | grep -i -E "vulkan|molten" || echo "no vulkan libs at top level"
           Packages/VesselCore/.build/release/vesselctl run "${{ steps.bottle.outputs.id }}" "$PWD/testbin/d3d11test.exe" \
-            --expect "D3D11 OK" --timeout 300
+            --backend dxvk --expect "D3D11 OK" --expect "feature_level=0xb000" --timeout 300
       - name: Anti-cheat detector on fixture folders
         run: |
           out=$(Packages/VesselCore/.build/release/vesselctl anticheat Packages/VesselCore/Tests/VesselCoreTests/Fixtures/AntiCheat/EACGame)

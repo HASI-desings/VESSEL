@@ -21,7 +21,7 @@ struct VesselCtl {
                 print("Installing \(runtime.manifest.displayName) into \(paths.runtimeRoot.path)")
                 let printer = ProgressPrinter()
                 try await runtime.install { phase in printer.report(phase) }
-                print("Runtime ready: \(runtime.info()?.wineVersionString ?? "?")")
+                print("Runtime ready: \(runtime.info()?.wineVersionString ?? "?") · DXVK installed: \(runtime.isDXVKInstalled)")
             case "verify-archive":
                 guard args.count >= 2 else { usage(); exit(64) }
                 try Checksum.verify(URL(fileURLWithPath: args[1]), expected: runtime.manifest.sha256, deleteOnMismatch: false)
@@ -43,7 +43,7 @@ struct VesselCtl {
                 let program = URL(fileURLWithPath: args[2])
                 let expectations = values(of: "--expect", in: args)
                 var settings = GameSettings()
-                settings.backend = .wineD3D
+                settings.backend = GraphicsBackend(rawValue: value(of: "--backend", in: args) ?? "") ?? .wineD3D
                 settings.launchArguments = value(of: "--args", in: args) ?? ""
                 let process = try await service.launch(program: program, in: bottle, settings: settings,
                                                        displayName: program.deletingPathExtension().lastPathComponent)
@@ -120,7 +120,7 @@ struct VesselCtl {
           verify-archive <file>           Verify a runtime archive against the pinned SHA-256
           wine-version                    Print the installed Wine version
           create-bottle [name]            Create and initialise a bottle (prints BOTTLE_ID=…)
-          run <bottle-id> <exe> [--expect text] [--args "…"] [--timeout s]
+          run <bottle-id> <exe> [--backend d3dMetal|dxvk|wineD3D] [--expect text] [--args "…"] [--timeout s]
           scan <bottle-id>                List games found in a bottle
           anticheat <folder>              Detect anti-cheat systems in a folder
           import-gptk <dmg|folder>        Import Game Porting Toolkit

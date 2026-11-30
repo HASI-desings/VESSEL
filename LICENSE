@@ -21,10 +21,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---------------------------------------------------------------------------
-Third-party components (not included in this repository or the app bundle):
+Third-party components (not stored in this repository; bundled unmodified in release builds):
 
 - Wine (https://www.winehq.org) is licensed under the GNU LGPL 2.1+. VESSEL
-  downloads an unmodified macOS build of Wine at first launch from
-  https://github.com/Gcenx/macOS_Wine_builds.
+  ships an unmodified macOS build of Wine from
+  https://github.com/Gcenx/macOS_Wine_builds (source: https://gitlab.winehq.org/wine/wine).
+- DXVK (https://github.com/doitsujin/dxvk) is licensed under the zlib license. VESSEL
+  ships an unmodified DXVK-macOS build from https://github.com/Gcenx/DXVK-macOS.
 - Apple Game Porting Toolkit / D3DMetal is Apple's property and is not
   bundled with VESSEL. Users import it themselves.

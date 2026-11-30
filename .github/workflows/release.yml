@@ -36,8 +36,10 @@ jobs:
       - name: Core unit tests
         working-directory: Packages/VesselCore
         run: swift test -Xswiftc -warnings-as-errors
+      - name: Fetch + verify bundled Wine and DXVK (shipped inside the app)
+        run: scripts/fetch-bundled-runtime.sh
       - name: Generate project
-        run: brew install xcodegen && xcodegen generate
+        run: brew install xcodegen create-dmg && xcodegen generate
       - name: Build Release (universal)
         run: |
           set -o pipefail
@@ -51,6 +53,9 @@ jobs:
           codesign --force --deep -s - "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
           lipo -archs "$APP/Contents/MacOS/VESSEL"
+          ls -lh "$APP/Contents/Resources/Runtime"
+          test -f "$APP/Contents/Resources/Runtime/wine-stable-11.0_1-macos-x64.tar.xz"
+          test -f "$APP/Contents/Resources/Runtime/dxvk-macOS-async-v1.10.3-20230507-repack.tar.gz"
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist"
       - name: Package .dmg with Applications shortcut
         id: dmg
@@ -59,9 +64,25 @@ jobs:
           STAGE=build/dmg
           rm -rf "$STAGE" && mkdir -p "$STAGE" dist
           cp -R build/DerivedData/Build/Products/Release/VESSEL.app "$STAGE/"
-          ln -s /Applications "$STAGE/Applications"
           DMG="dist/VESSEL-$VERSION.dmg"
-          hdiutil create -volname "VESSEL $VERSION" -srcfolder "$STAGE" -ov -format UDZO -fs HFS+ "$DMG"
+          # Retina-aware background (1x + 2x in one TIFF) and a volume icon from the app icon.
+          tiffutil -cathidpicheck packaging/dmg-background.png packaging/dmg-background@2x.png -out build/dmg-background.tiff
+          mkdir -p build/VESSEL.iconset
+          cp App/Resources/Assets.xcassets/AppIcon.appiconset/icon_*.png build/VESSEL.iconset/
+          iconutil -c icns build/VESSEL.iconset -o build/VESSEL.icns
+          # Finder layout needs AppleScript; retry once, then fall back to a plain (still working) image.
+          make_dmg() {
+            rm -f "$DMG"
+            create-dmg --volname "VESSEL $VERSION" --volicon build/VESSEL.icns \
+              --background build/dmg-background.tiff --window-pos 200 120 --window-size 660 420 \
+              --icon-size 128 --text-size 13 --icon "VESSEL.app" 170 215 --hide-extension "VESSEL.app" \
+              --app-drop-link 490 215 --no-internet-enable "$DMG" "$STAGE"
+          }
+          if ! make_dmg && ! make_dmg; then
+            echo "::warning::create-dmg failed; building a plain DMG"
+            ln -s /Applications "$STAGE/Applications"
+            hdiutil create -volname "VESSEL $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+          fi
           hdiutil verify "$DMG"
           # Prove the image mounts and contains the app + Applications link.
           MNT=$(mktemp -d)

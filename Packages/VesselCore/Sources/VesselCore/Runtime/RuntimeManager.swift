@@ -2,18 +2,21 @@ import Foundation
 
 public enum GraphicsBackend: String, Codable, CaseIterable, Sendable, Identifiable {
     case d3dMetal
+    case dxvk
     case wineD3D
 
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
         case .d3dMetal: return "D3DMetal (Game Porting Toolkit)"
-        case .wineD3D: return "WineD3D (compatibility)"
+        case .dxvk: return "DXVK (DirectX 10/11 → Vulkan)"
+        case .wineD3D: return "WineD3D (legacy)"
         }
     }
     public var shortName: String {
         switch self {
         case .d3dMetal: return "D3DMetal"
+        case .dxvk: return "DXVK"
         case .wineD3D: return "WineD3D"
         }
     }
@@ -56,12 +59,33 @@ public final class RuntimeManager: @unchecked Sendable {
     public let manifest: RuntimeManifest
     private let downloader: ResumableDownloader
 
+    /// Folder inside the app bundle holding the bundled Wine and DXVK archives (if the build included them).
+    public let bundledDirectory: URL?
+
     public init(paths: AppPaths, manifest: RuntimeManifest = .pinned,
-                downloader: ResumableDownloader = ResumableDownloader()) {
+                downloader: ResumableDownloader = ResumableDownloader(),
+                bundledDirectory: URL? = RuntimeManager.defaultBundledDirectory) {
         self.paths = paths
         self.manifest = manifest
         self.downloader = downloader
+        self.bundledDirectory = bundledDirectory
     }
+
+    public static var defaultBundledDirectory: URL? {
+        if let override = ProcessInfo.processInfo.environment["VESSEL_BUNDLED_RUNTIME"], !override.isEmpty {
+            return URL(fileURLWithPath: override, isDirectory: true)
+        }
+        return Bundle.main.resourceURL?.appendingPathComponent("Runtime", isDirectory: true)
+    }
+
+    func bundledArchive(_ name: String) -> URL? {
+        guard let url = bundledDirectory?.appendingPathComponent(name),
+              FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
+    }
+
+    /// True when this build ships Wine inside the app, so setup needs no internet.
+    public var hasBundledRuntime: Bool { bundledArchive(manifest.archiveFileName) != nil }
 
     public var baseDirectory: URL { paths.runtimeRoot.appendingPathComponent("wined3d", isDirectory: true) }
     public var metalDirectory: URL { paths.runtimeRoot.appendingPathComponent("d3dmetal", isDirectory: true) }
@@ -111,8 +135,79 @@ public final class RuntimeManager: @unchecked Sendable {
         return binary
     }
 
+    /// D3DMetal falls back to DXVK until Game Porting Toolkit is imported. (The pinned Wine build
+    /// has no OpenGL and WineD3D's Vulkan path can't create D3D10/11 devices on Apple GPUs.)
     public func effectiveBackend(for requested: GraphicsBackend) -> GraphicsBackend {
-        requested == .d3dMetal && !isGPTKInstalled ? .wineD3D : requested
+        requested == .d3dMetal && !isGPTKInstalled ? .dxvk : requested
+    }
+
+    // MARK: - DXVK
+
+    public var dxvkDirectory: URL { paths.runtimeRoot.appendingPathComponent("dxvk", isDirectory: true) }
+    var dxvk64: URL { dxvkDirectory.appendingPathComponent("x64", isDirectory: true) }
+    var dxvk32: URL { dxvkDirectory.appendingPathComponent("x32", isDirectory: true) }
+
+    public var isDXVKInstalled: Bool {
+        FileManager.default.fileExists(atPath: dxvk64.appendingPathComponent("d3d11.dll").path)
+    }
+
+    /// Downloads (pinned + SHA-256 verified) and unpacks DXVK-macOS when it isn't present yet.
+    public func ensureDXVK(progress: (@Sendable (DownloadProgress) -> Void)? = nil) async throws {
+        guard !isDXVKInstalled else { return }
+        try paths.ensureDirectories()
+        let manifest = DXVKManifest.pinned
+        let bundled = bundledArchive(manifest.url.lastPathComponent)
+        let file: URL
+        if let bundled {
+            file = bundled
+        } else {
+            let archive = paths.downloadsRoot.appendingPathComponent(manifest.url.lastPathComponent)
+            file = try await downloader.download(from: manifest.url, to: archive) { p in progress?(p) }
+        }
+        try Checksum.verify(file, expected: manifest.sha256, deleteOnMismatch: bundled == nil)
+        let fm = FileManager.default
+        let staging = paths.runtimeRoot.appendingPathComponent(".dxvk-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: staging) }
+        do {
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        } catch {
+            throw VesselError.fileSystem("Could not create \(staging.path)")
+        }
+        let tar = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/tar"),
+                                              arguments: ["-xzf", file.path, "-C", staging.path], timeout: 300)
+        guard tar.succeeded else { throw VesselError.extractionFailed(String(tar.output.suffix(300))) }
+        guard let x64 = FileOps.findDirectories(named: "x64", under: staging, maxDepth: 4)
+            .first(where: { fm.fileExists(atPath: $0.appendingPathComponent("d3d11.dll").path) }) else {
+            throw VesselError.extractionFailed("DXVK archive has no x64/d3d11.dll")
+        }
+        do {
+            if fm.fileExists(atPath: dxvkDirectory.path) { try fm.removeItem(at: dxvkDirectory) }
+            try fm.moveItem(at: x64.deletingLastPathComponent(), to: dxvkDirectory)
+        } catch {
+            throw VesselError.fileSystem("Could not install DXVK: \(error.localizedDescription)")
+        }
+        if bundled == nil { try? fm.removeItem(at: file) }
+    }
+
+    /// Copies DXVK's DLLs into a bottle (64-bit → system32, 32-bit → syswow64). Idempotent and cheap,
+    /// done before every DXVK launch so `wineboot` updates can't silently revert them.
+    public func deployDXVK(into bottleDirectory: URL) throws {
+        let fm = FileManager.default
+        let windows = bottleDirectory.appendingPathComponent("drive_c/windows", isDirectory: true)
+        for (source, target) in [(dxvk64, "system32"), (dxvk32, "syswow64")] {
+            let destination = windows.appendingPathComponent(target, isDirectory: true)
+            guard fm.fileExists(atPath: source.path), fm.fileExists(atPath: destination.path) else { continue }
+            for dll in (try? fm.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)) ?? []
+            where dll.pathExtension.lowercased() == "dll" {
+                let target = destination.appendingPathComponent(dll.lastPathComponent)
+                do {
+                    if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+                    try fm.copyItem(at: dll, to: target)
+                } catch {
+                    throw VesselError.fileSystem("Could not install \(dll.lastPathComponent) into the bottle.")
+                }
+            }
+        }
     }
 
     public func wineserverBinary(for backend: GraphicsBackend) throws -> URL {
@@ -138,13 +233,19 @@ public final class RuntimeManager: @unchecked Sendable {
 
     public func install(progress: @escaping @Sendable (RuntimeInstallPhase) -> Void) async throws {
         try paths.ensureDirectories()
-        let archive = try await downloader.download(from: manifest.url, to: archiveURL,
+        let bundled = bundledArchive(manifest.archiveFileName)
+        let archive: URL
+        if let bundled {
+            archive = bundled
+        } else {
+            archive = try await downloader.download(from: manifest.url, to: archiveURL,
                                                     expectedSize: manifest.sizeBytes) { p in
-            progress(.downloading(p))
+                progress(.downloading(p))
+            }
         }
         try Task.checkCancellation()
         progress(.verifying)
-        try Checksum.verify(archive, expected: manifest.sha256)
+        try Checksum.verify(archive, expected: manifest.sha256, deleteOnMismatch: bundled == nil)
 
         progress(.extracting)
         let staging = paths.runtimeRoot.appendingPathComponent(".staging-\(UUID().uuidString)", isDirectory: true)
@@ -179,12 +280,15 @@ public final class RuntimeManager: @unchecked Sendable {
         let newInfo = RuntimeInfo(version: manifest.version, flavor: manifest.flavor, sha256: manifest.sha256,
                                   installedAt: Date(), wineVersionString: version, gptk: nil)
         try store(newInfo)
-        try? fm.removeItem(at: archive) // keep the cache small; the runtime itself is what matters
+        if bundled == nil { try? fm.removeItem(at: archive) } // keep the cache small
 
         // Re-apply a previously imported toolkit onto the fresh runtime.
         if let previousGPTK, fm.fileExists(atPath: GPTKImporter.libraryDirectory(paths).path) {
             try buildMetalRuntime(gptk: previousGPTK)
         }
+        // DXVK is small; fetch it now so DirectX 11 games work offline later. Failure isn't fatal —
+        // it's retried automatically at the first DXVK launch.
+        try? await ensureDXVK()
         progress(.finished(version))
     }
 

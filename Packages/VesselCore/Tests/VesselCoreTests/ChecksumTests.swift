@@ -55,3 +55,18 @@ final class ChecksumTests: XCTestCase {
         XCTAssertEqual(RuntimeManager.compareVersions("11.0_1", "11.0_1"), .orderedSame)
     }
 }
+
+final class BundledRuntimeScriptTests: XCTestCase {
+    /// The build script that bundles Wine/DXVK must pin exactly the same files as the app.
+    func testFetchScriptMatchesPinnedManifests() throws {
+        let script = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("scripts/fetch-bundled-runtime.sh")
+        let text = try String(contentsOf: script, encoding: .utf8)
+        XCTAssertTrue(text.contains(RuntimeManifest.pinned.url.absoluteString))
+        XCTAssertTrue(text.contains(RuntimeManifest.pinned.sha256))
+        XCTAssertTrue(text.contains(DXVKManifest.pinned.url.absoluteString))
+        XCTAssertTrue(text.contains(DXVKManifest.pinned.sha256))
+    }
+}

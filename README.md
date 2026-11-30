@@ -4,7 +4,7 @@
 
 <h1 align="center">VESSEL</h1>
 <p align="center"><b>Windows games on your Apple Silicon Mac.</b><br>
-Wine + D3DMetal, wrapped in a native, cinematic macOS app.</p>
+Wine + DXVK (+ optional D3DMetal), wrapped in a native, cinematic macOS app. Everything it needs is inside the download.</p>
 
 <p align="center">
   <a href="https://github.com/HASI-desings/VESSEL/releases/latest"><b>⬇ Download the latest .dmg</b></a> ·
@@ -20,8 +20,11 @@ VESSEL is a free Mac app that runs Windows games — through Steam, Epic, GOG, E
 
 Under the hood it uses two pieces of technology:
 
-- **Wine** — translates Windows programs into something macOS understands. VESSEL downloads a pinned, checksum-verified build automatically.
-- **D3DMetal (from Game Porting Toolkit)** — Apple's translator that turns DirectX 11/12 graphics into Metal, the Mac's graphics engine. It's optional: if you have the toolkit `.dmg` or a folder containing D3DMetal, VESSEL imports it in one drag. Without it, games use WineD3D.
+- **Wine** — translates Windows programs into something macOS understands.
+- **DXVK** — translates DirectX 10/11 graphics to Vulkan/Metal, so DirectX 11 games start without anything extra.
+
+Both ship **inside VESSEL.app** (pinned, SHA-256-verified builds) — nothing is downloaded after you install the app.
+- **D3DMetal (optional)** — Apple's DirectX 11/12 → Metal translator from Game Porting Toolkit. Faster and adds DirectX 12. Apple's license doesn't allow bundling it, so if you have the toolkit `.dmg`, VESSEL imports it in one drag. Without it, games use the included DXVK.
 
 Think of a **bottle** as a little Windows PC living inside a folder on your Mac. You install launchers and games into it, and VESSEL plays them.
 
@@ -53,7 +56,7 @@ The short version: **single-player and story games usually work. Online games wi
 - **macOS 14 Sonoma or newer.**
 - *Optional:* a Game Porting Toolkit `.dmg` (2.0+) or a folder containing `D3DMetal.framework`, for faster DirectX 11/12 graphics.
 - About **20 GB of free space** for the runtime and a bottle, **plus the size of your games**.
-- An internet connection for setup. Rosetta 2 is installed for you if it's missing.
+- No internet needed for setup (Rosetta 2 is installed for you if it's missing; launchers like Steam of course need internet).
 
 ---
 
@@ -83,7 +86,7 @@ VESSEL checks your chip, macOS version, Rosetta 2 and free disk space.
 If **Rosetta 2** is missing, click **Install Rosetta** and confirm. (It's Apple's free Intel-to-Apple-Silicon translator; Wine needs it.)
 
 ### 2. Wine runtime
-Click **Download Wine**. VESSEL downloads Wine (about 185 MB) from the well-known [Gcenx macOS Wine builds](https://github.com/Gcenx/macOS_Wine_builds), checks its **SHA-256 fingerprint** against the value pinned in the app (so a corrupted or tampered file is rejected), unpacks it and test-runs it. If your connection drops, click **Resume Download**.
+Wine and DXVK are already inside VESSEL. This step checks their **SHA-256 fingerprints**, unpacks them and test-runs Wine — automatically, in a few seconds, with no download. (Builds made from source without the bundled files download the same pinned archives instead, with resume support.)
 
 ### 3. D3DMetal (optional)
 D3DMetal gives much better graphics performance in DirectX 11/12 games. It's part of Game Porting Toolkit; VESSEL doesn't bundle it.
@@ -92,7 +95,7 @@ D3DMetal gives much better graphics performance in DirectX 11/12 games. It's par
 2. You can also pick a mounted toolkit volume or **any folder that contains `redist/lib`** with `D3DMetal.framework` inside.
 3. VESSEL opens the disk image in the background, finds `D3DMetal.framework`, checks it's a genuine Mac library and copies it in. You'll see **"D3DMetal is connected"**.
 
-Don't have it? Click **Skip for now** — games run with WineD3D, and you can add D3DMetal later in **Settings → Runtime**.
+Don't have it? Click **Skip for now** — DirectX 10/11 games run through the included DXVK, and you can add D3DMetal later in **Settings → Runtime**.
 
 ### 4. Done
 Click **Enter Library**. VESSEL creates your first bottle ("Main", Windows 10) in the background — it takes about a minute.
@@ -141,7 +144,7 @@ You can change it any time in the game's settings (**Executable → Change…**)
 
 | Setting | What it does | Recommended |
 |---|---|---|
-| Graphics backend | **D3DMetal** (Apple, fast, DX11/12) or **WineD3D** (compatibility, older DX9 games) | D3DMetal; switch to WineD3D if the game shows a black screen or crashes |
+| Graphics backend | **D3DMetal** (Apple, fastest, DX11/12 — needs the toolkit), **DXVK** (included, DX10/11) or **WineD3D** (legacy) | D3DMetal if imported, otherwise DXVK (automatic) |
 | Retina mode | Renders at full Retina resolution | Off for performance; on for older/lighter games |
 | Metal performance HUD | FPS / GPU overlay | On while tuning |
 | ESync / MSync | Faster thread synchronisation | On |
@@ -163,10 +166,11 @@ Every launch writes a log. Open **Logs** in the sidebar (⌘3): lines with `err:
 
 | Problem | Try this |
 |---|---|
-| **Black screen** | Game settings → Graphics backend → **WineD3D**. Turn **Retina mode off**. Try *Windowed* mode. |
+| **"DX11 feature level 10.0 is required"** | Update to VESSEL 1.1+ — DirectX 11 now runs through the included DXVK. Make sure the game's backend is D3DMetal or DXVK (not WineD3D). |
+| **Black screen** | Switch the graphics backend between **DXVK** and **D3DMetal**. Turn **Retina mode off**. Try *Windowed* mode. |
 | **Crashes on launch** | Bottles → your bottle → **Runtimes** → install **Visual C++ 2015–2022** and **DirectX (June 2010)**. Check the log for `err:module` lines naming a missing DLL. |
 | **"Missing DLL" / "MSVCP140.dll not found"** | Install **Visual C++ 2015–2022**. For `d3dx9_43.dll`, `xinput1_3.dll`, `XAudio2_7.dll` install **DirectX (June 2010)**. For launchers built on .NET, install **.NET Desktop Runtime 8**. |
-| **Low FPS** | Make sure the sidebar says **D3DMetal active**. Lower in-game resolution, Retina mode off, enable the Metal HUD to see GPU load, close other apps, plug in your MacBook. |
+| **Low FPS** | Import D3DMetal if you can (sidebar shows **D3DMetal active**). Lower in-game resolution, Retina mode off, enable the Metal HUD to see GPU load, close other apps, plug in your MacBook. |
 | **Game needs AVX** | Turn on **Advertise AVX** (requires macOS 15+). |
 | **Launcher window is blank or flickers** | Set the launcher's Display mode to **Windowed**; for Steam keep the default arguments VESSEL adds. |
 | **Online mode won't connect / "anti-cheat error"** | Expected for kernel anti-cheat games (see the badge). Story/offline modes may still work. |
@@ -246,8 +250,9 @@ Tagging `v*` builds, ad-hoc signs and packages a `.dmg` with an Applications sho
 ## Credits & legal
 
 - **License:** VESSEL is released under the **MIT License** (see [LICENSE](LICENSE)). It was written from scratch and does **not** reuse code from Whisky or CrossOver.
-- **[Wine](https://www.winehq.org)** — the Wine project, LGPL-2.1+. VESSEL downloads unmodified builds; it does not bundle Wine.
-- **[Gcenx macOS Wine builds](https://github.com/Gcenx/macOS_Wine_builds)** — prebuilt Wine for macOS by Gcenx; the pinned runtime comes from here.
+- **[Wine](https://www.winehq.org)** — the Wine project, LGPL-2.1+. Source: winehq.org; the macOS build is from Gcenx.
+- **[Gcenx macOS Wine builds](https://github.com/Gcenx/macOS_Wine_builds)** — prebuilt Wine for macOS by Gcenx (LGPL); bundled unmodified.
+- **[DXVK-macOS](https://github.com/Gcenx/DXVK-macOS)** — DXVK (zlib license) for MoltenVK by Gcenx; bundled unmodified.
 - **Apple Game Porting Toolkit / D3DMetal** — © Apple Inc. Not bundled with VESSEL; you import it yourself.
 - **[Whisky](https://github.com/Whisky-App/Whisky)** and **CrossOver** — inspiration for what a great Wine front-end can be. No code was copied.
 - **[SteamGridDB](https://www.steamgriddb.com)** — optional cover art.

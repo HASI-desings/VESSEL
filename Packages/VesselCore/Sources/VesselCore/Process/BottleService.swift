@@ -144,6 +144,10 @@ public final class BottleService: @unchecked Sendable {
             _ = try await applyRetina(settings.retinaMode, to: bottle)
         }
         let location = store.location(of: bottle)
+        if backend == .dxvk {
+            try await runtime.ensureDXVK()
+            try runtime.deployDXVK(into: location.directory)
+        }
         let config = LaunchEnvironment.build(wine: wine, prefix: location.directory, program: program,
                                              settings: settings, effectiveBackend: backend,
                                              host: hostEnvironment)

@@ -35,3 +35,16 @@ public struct RuntimeManifest: Codable, Sendable, Equatable {
     /// GitHub API endpoint used by the optional "check for runtime updates" feature.
     public static let releasesAPI = URL(string: "https://api.github.com/repos/Gcenx/macOS_Wine_builds/releases?per_page=20")
 }
+
+/// DXVK for macOS (Gcenx): DirectX 10/11 → Vulkan (MoltenVK). Used when D3DMetal isn't imported.
+public struct DXVKManifest: Sendable, Equatable {
+    public let version: String
+    public let url: URL
+    public let sha256: String
+
+    public static let pinned = DXVKManifest(
+        version: "1.10.3-20230507-repack",
+        url: URL(string: "https://github.com/Gcenx/DXVK-macOS/releases/download/v1.10.3-20230507-repack/dxvk-macOS-async-v1.10.3-20230507-repack.tar.gz")
+            ?? URL(fileURLWithPath: "/"),
+        sha256: "acd1520ad105d8ef124a09c8e11a259a5dc8bdc565ad18e0e52693f9807b2477")
+}

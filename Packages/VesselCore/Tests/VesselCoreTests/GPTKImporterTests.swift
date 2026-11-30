@@ -63,11 +63,13 @@ final class GPTKImporterTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: base.appendingPathComponent("external/D3DMetal.framework/D3DMetal").path))
     }
 
-    func testRuntimeWithoutGPTKFallsBackToWineD3D() throws {
+    func testRuntimeWithoutGPTKFallsBackToDXVK() throws {
         let paths = try TestSupport.paths()
         let runtime = RuntimeManager(paths: paths)
         XCTAssertFalse(runtime.isInstalled)
-        XCTAssertEqual(runtime.effectiveBackend(for: .d3dMetal), .wineD3D)
+        XCTAssertEqual(runtime.effectiveBackend(for: .d3dMetal), .dxvk)
+        XCTAssertEqual(runtime.effectiveBackend(for: .wineD3D), .wineD3D)
+        XCTAssertFalse(runtime.isDXVKInstalled)
         XCTAssertThrowsError(try runtime.wineBinary(for: .wineD3D)) { error in
             XCTAssertEqual(error as? VesselError, .runtimeNotInstalled)
         }

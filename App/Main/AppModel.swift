@@ -273,6 +273,8 @@ final class AppModel: ObservableObject {
     }
 
     var hasPartialRuntimeDownload: Bool { runtime.hasPartialDownload }
+    var hasBundledRuntime: Bool { runtime.hasBundledRuntime }
+    let isUITesting = ProcessInfo.processInfo.environment["VESSEL_UITEST"] == "1"
 
     func importToolkit(from url: URL) {
         toolkitImporting = true
@@ -572,7 +574,7 @@ final class AppModel: ObservableObject {
                 if code != 0, elapsed < 20 {
                     presentedError = Presented(
                         message: "“\(game.name)” closed after \(Int(elapsed)) seconds (exit code \(code)).",
-                        suggestion: "Open the log to see what happened. Try WineD3D in the game's settings, or install Visual C++ and DirectX runtimes for its bottle.",
+                        suggestion: "Open the log to see what happened. Try a different graphics backend in the game's settings (DXVK or D3DMetal), or install Visual C++ and DirectX runtimes for its bottle.",
                         logURL: process.logURL)
                 }
             } catch {

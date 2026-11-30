@@ -45,6 +45,12 @@ public enum LaunchEnvironment {
         env["WINEPREFIX"] = prefix.path
         env["WINEDEBUG"] = verbose ? "warn+all,+loaddll,+seh" : "fixme-all"
         env["PATH"] = runtime.appendingPathComponent("bin").path + ":" + (env["PATH"] ?? "/usr/bin:/bin")
+        if backend == .dxvk {
+            // DXVK-macOS ships d3d11/d3d10core only; Wine's dxgi must enumerate the GPU via Vulkan.
+            env["WINE_D3D_CONFIG"] = "renderer=vulkan"
+            env["WINEDLLOVERRIDES"] = "d3d11,d3d10core=n,b"
+            env["DXVK_ASYNC"] = "1"
+        }
         if backend == .wineD3D {
             // The pinned Gcenx build is compiled without OpenGL, so WineD3D's default GL renderer
             // cannot create Direct3D 10/11 devices ("DX11 feature level 10.0 is required").

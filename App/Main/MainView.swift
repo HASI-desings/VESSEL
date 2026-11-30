@@ -184,7 +184,7 @@ struct RuntimeStatusFooter: View {
             }
             HStack(spacing: 6) {
                 Circle().fill(model.isToolkitInstalled ? Theme.ion : Theme.warning).frame(width: 6, height: 6)
-                Text(model.isToolkitInstalled ? "D3DMetal active" : "WineD3D only")
+                Text(model.isToolkitInstalled ? "D3DMetal active" : "DXVK (DirectX 11)")
                     .font(Theme.label(10, weight: .semibold)).foregroundStyle(Theme.ash)
             }
         }

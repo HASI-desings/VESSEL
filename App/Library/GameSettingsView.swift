@@ -59,7 +59,7 @@ struct GameSettingsView: View {
                             .labelsHidden()
                         }
                         if draft.settings.backend == .d3dMetal && !model.isToolkitInstalled {
-                            Text("Game Porting Toolkit isn't imported yet, so this game will run with WineD3D.")
+                            Text("D3DMetal isn't imported yet, so this game runs with DXVK (DirectX 10/11 → Vulkan).")
                                 .font(.system(size: 11)).foregroundStyle(Theme.warning)
                         }
                         toggle("Retina mode", "Render at full Retina resolution (sharper, slower).", $draft.settings.retinaMode)

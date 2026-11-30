@@ -244,7 +244,9 @@ struct RuntimeStep: View {
         let manifest = RuntimeManifest.pinned
         StepScaffold(overline: "Step 2 · Wine runtime",
                      title: model.isRuntimeInstalled ? "Wine is ready" : "Download the Wine runtime",
-                     message: "\(manifest.displayName) from \(manifest.sourceName) — about \(manifest.sizeBytes.byteString). The download is verified with a pinned SHA-256 checksum and resumes automatically if interrupted.",
+                     message: model.hasBundledRuntime
+                        ? "\(manifest.displayName) and DXVK are included with \(AppIdentity.name) — nothing to download. They're checked against pinned SHA-256 checksums and unpacked in a few seconds."
+                        : "\(manifest.displayName) from \(manifest.sourceName) — about \(manifest.sizeBytes.byteString). The download is verified with a pinned SHA-256 checksum and resumes automatically if interrupted.",
                      titleID: "onboarding.runtime.title") {
             VStack(alignment: .leading, spacing: 16) {
                 if model.isRuntimeInstalled {
@@ -273,6 +275,13 @@ struct RuntimeStep: View {
                 }
             }
             .glassPanel()
+            .onAppear {
+                // Bundled runtime: no reason to make the user click anything.
+                if model.hasBundledRuntime, !model.isRuntimeInstalled, model.runtimePhase == nil, model.runtimeError == nil,
+                   !model.isUITesting {
+                    model.installRuntime()
+                }
+            }
         } footer: {
             Button("Back") { model.goToOnboardingStep(.systemCheck) }
                 .buttonStyle(GhostButtonStyle())
@@ -287,7 +296,7 @@ struct RuntimeStep: View {
                 Button("Pause") { model.cancelRuntimeInstall() }
                     .buttonStyle(GhostButtonStyle())
             } else {
-                Button(model.hasPartialRuntimeDownload ? "Resume Download" : "Download Wine") { model.installRuntime() }
+                Button(model.hasBundledRuntime ? "Install Wine" : (model.hasPartialRuntimeDownload ? "Resume Download" : "Download Wine")) { model.installRuntime() }
                     .buttonStyle(EmberButtonStyle())
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("onboarding.runtime.download")
@@ -351,7 +360,7 @@ struct ToolkitStep: View {
     var body: some View {
         StepScaffold(overline: "Step 3 · D3DMetal (optional)",
                      title: model.isToolkitInstalled ? "D3DMetal is connected" : "Add D3DMetal graphics",
-                     message: "D3DMetal (from Game Porting Toolkit) translates DirectX 11/12 to Metal for much better performance. If you have the toolkit .dmg or a folder containing D3DMetal, drop it here. Otherwise skip — games run with WineD3D and you can add it later in Settings.",
+                     message: "DirectX 10/11 games already work through the included DXVK. D3DMetal (from Apple's Game Porting Toolkit) adds DirectX 12 and extra speed — if you have the toolkit .dmg or a folder containing D3DMetal, drop it here. Otherwise just skip.",
                      titleID: "onboarding.toolkit.title") {
             VStack(alignment: .leading, spacing: 14) {
                 if model.isToolkitInstalled {
@@ -386,7 +395,7 @@ struct ToolkitStep: View {
                     model.goToOnboardingStep(.finish)
                 }
                 .buttonStyle(GhostButtonStyle())
-                .help("Games will use WineD3D until you import the toolkit in Settings.")
+                .help("Games use the included DXVK. You can add D3DMetal later in Settings.")
                 .accessibilityIdentifier("onboarding.skip")
             }
         }
@@ -465,7 +474,7 @@ struct FinishStep: View {
                 .accessibilityIdentifier("onboarding.finish.title")
             Text(model.isToolkitInstalled
                  ? "D3DMetal is active. Next: install Steam or another launcher, run an installer, or import a game folder."
-                 : "Games will use WineD3D for now. Add D3DMetal any time in Settings → Runtime for better performance.")
+                 : "DirectX 10/11 games run through the included DXVK. Add D3DMetal any time in Settings → Runtime for DirectX 12 and extra speed.")
                 .font(.system(size: 15)).foregroundStyle(Theme.ash)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Enter Library") { model.finishOnboarding() }

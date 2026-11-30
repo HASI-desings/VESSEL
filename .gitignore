@@ -9,3 +9,4 @@ xcuserdata/
 Packages/VesselCore/.swiftpm/
 vessel-home/
 dist/
+BundledRuntime/
