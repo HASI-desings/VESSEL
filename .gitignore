@@ -1,0 +1,11 @@
+.DS_Store
+.build/
+DerivedData/
+build/
+*.xcodeproj/
+!*.xcodeproj/project.xcworkspace/xcshareddata/
+xcuserdata/
+*.xcresult
+Packages/VesselCore/.swiftpm/
+vessel-home/
+dist/

@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+
+jobs:
+  core:
+    name: Core package · build + unit tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: xcodebuild -version && swift --version
+      - name: Build (warnings are errors)
+        working-directory: Packages/VesselCore
+        run: swift build -c release -Xswiftc -warnings-as-errors
+      - name: Unit tests
+        working-directory: Packages/VesselCore
+        run: swift test -Xswiftc -warnings-as-errors 2>&1 | tee core-tests.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-test-log
+          path: Packages/VesselCore/core-tests.log
+
+  hello-exe:
+    name: Compile test .exe (mingw-w64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64 >/dev/null
+      - run: x86_64-w64-mingw32-gcc -O2 -static -o hello.exe Tests/Integration/hello.c && file hello.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hello-exe
+          path: hello.exe
+
+  integration:
+    name: Integration · real Wine runtime + bottle + launch
+    runs-on: macos-15
+    needs: [core, hello-exe]
+    timeout-minutes: 45
+    env:
+      VESSEL_HOME: ${{ github.workspace }}/vessel-home
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: hello-exe
+          path: testbin
+      - name: Ensure Rosetta 2
+        run: |
+          if ! /usr/bin/pgrep -q oahd; then sudo softwareupdate --install-rosetta --agree-to-license; fi
+          arch -x86_64 /usr/bin/true && echo "Rosetta OK"
+      - name: Build vesselctl
+        working-directory: Packages/VesselCore
+        run: swift build -c release --product vesselctl
+      - name: System check
+        run: Packages/VesselCore/.build/release/vesselctl system
+      - name: Download, verify (SHA-256) and install the pinned Wine runtime
+        run: Packages/VesselCore/.build/release/vesselctl install-runtime
+      - name: wine --version
+        run: Packages/VesselCore/.build/release/vesselctl wine-version
+      - name: Create bottle (wineboot)
+        id: bottle
+        run: |
+          out=$(Packages/VesselCore/.build/release/vesselctl create-bottle "CI Bottle")
+          echo "$out"
+          echo "id=$(echo "$out" | sed -n 's/^BOTTLE_ID=//p')" >> "$GITHUB_OUTPUT"
+      - name: Run hello.exe inside the bottle
+        run: |
+          Packages/VesselCore/.build/release/vesselctl run "${{ steps.bottle.outputs.id }}" "$PWD/testbin/hello.exe" \
+            --expect "Hello from VESSEL!" --timeout 300
+      - name: Scan bottle library
+        run: Packages/VesselCore/.build/release/vesselctl scan "${{ steps.bottle.outputs.id }}"
+      - name: Kill all Wine processes
+        if: always()
+        run: Packages/VesselCore/.build/release/vesselctl kill-all || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-logs
+          path: vessel-home/Logs

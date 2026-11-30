@@ -1,0 +1,24 @@
+"AppState"
+{
+	"appid"		"271590"
+	"Universe"		"1"
+	"name"		"Grand Theft Auto V"
+	"StateFlags"		"4"
+	"installdir"		"Grand Theft Auto V"
+	"LastUpdated"		"1700000000"
+	"SizeOnDisk"		"104857600000"
+	"buildid"		"12345"
+	"InstalledDepots"
+	{
+		"271591"
+		{
+			"manifest"		"7389919431221434373"
+			"size"		"98000000000"
+		}
+	}
+	"UserConfig"
+	{
+		"language"		"english"
+	}
+	// trailing comment
+}
