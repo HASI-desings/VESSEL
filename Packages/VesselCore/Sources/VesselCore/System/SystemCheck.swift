@@ -15,7 +15,7 @@ public struct SystemCheckItem: Identifiable, Sendable, Equatable {
     public let status: CheckStatus
 }
 
-public struct SystemReport: Sendable, Equatable {
+public struct SystemReport: Sendable {
     public let chipName: String
     public let isAppleSilicon: Bool
     public let osVersion: OperatingSystemVersion
