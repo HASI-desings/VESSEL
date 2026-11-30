@@ -25,4 +25,4 @@ jobs:
                     echo "=== dxvk"
           X64=$(dirname "$(find dxvk -name d3d11.dll | grep -E 'x64|x86_64' | head -1)"); echo "X64=$X64"; ls "$X64"
           cp "$X64"/*.dll "$WINEPREFIX/drive_c/windows/system32/"
-          WINEDLLOVERRIDES="d3d11,dxgi,d3d10core=n,b" DXVK_LOG_LEVEL=info "$W" d3d.exe 2>&1 | grep -v "mvk-info" | grep -E "info:|warn:|err:|D3D11|hr=" | tail -60
+          WINE_D3D_CONFIG=renderer=vulkan WINEDLLOVERRIDES="d3d11,d3d10core=n,b" DXVK_LOG_LEVEL=info "$W" d3d.exe 2>&1 | grep -v "mvk-info" | grep -E "info:|warn:|err:|D3D11|hr=" | tail -60
