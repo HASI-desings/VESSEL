@@ -14,9 +14,11 @@ final class CoverCache {
 
     func load(_ path: String) async -> NSImage? {
         if let cached = image(at: path) { return cached }
-        let loaded = await Task.detached(priority: .utility) { () -> NSImage? in
-            NSImage(contentsOfFile: path)
+        // Read bytes off the main thread (Data is Sendable); build the image on the main actor.
+        let data = await Task.detached(priority: .utility) { () -> Data? in
+            try? Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe)
         }.value
+        let loaded = data.flatMap { NSImage(data: $0) }
         if let loaded { cache.setObject(loaded, forKey: path as NSString) }
         return loaded
     }

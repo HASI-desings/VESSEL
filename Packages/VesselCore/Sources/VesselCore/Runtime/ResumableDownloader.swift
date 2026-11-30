@@ -5,6 +5,12 @@ public struct DownloadProgress: Sendable, Equatable {
     public let totalBytes: Int64?
     public let bytesPerSecond: Double
 
+    public init(receivedBytes: Int64, totalBytes: Int64?, bytesPerSecond: Double) {
+        self.receivedBytes = receivedBytes
+        self.totalBytes = totalBytes
+        self.bytesPerSecond = bytesPerSecond
+    }
+
     public var fraction: Double? {
         guard let totalBytes, totalBytes > 0 else { return nil }
         return min(1, Double(receivedBytes) / Double(totalBytes))
