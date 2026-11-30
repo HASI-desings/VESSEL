@@ -32,6 +32,44 @@ jobs:
           name: core-test-log
           path: Packages/VesselCore/core-tests.log
 
+  app:
+    name: App · Release build (warnings = errors) + UI tests
+    runs-on: macos-15
+    needs: core
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build Release (universal, zero warnings)
+        run: |
+          set -o pipefail
+          xcodebuild -project VESSEL.xcodeproj -scheme VESSEL -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/DerivedData \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES GCC_TREAT_WARNINGS_AS_ERRORS=YES \
+            CODE_SIGN_IDENTITY=- build 2>&1 | tee build-release.log
+          if grep -E ": warning: " build-release.log | grep -v "appintentsmetadataprocessor"; then
+            echo "::error::Release build produced warnings"; exit 1
+          fi
+          lipo -archs build/DerivedData/Build/Products/Release/VESSEL.app/Contents/MacOS/VESSEL
+      - name: UI tests (onboarding navigation, resume, empty library, add-game sheet)
+        run: |
+          set -o pipefail
+          xcodebuild -project VESSEL.xcodeproj -scheme VESSEL -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedDataTest \
+            -resultBundlePath build/UITests.xcresult \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES CODE_SIGN_IDENTITY=- test 2>&1 | tee ui-tests.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-build-logs
+          path: |
+            build-release.log
+            ui-tests.log
+            build/UITests.xcresult
+
   hello-exe:
     name: Compile test .exe (mingw-w64)
     runs-on: ubuntu-latest

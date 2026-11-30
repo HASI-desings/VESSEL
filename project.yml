@@ -1,0 +1,95 @@
+# Generate with: xcodegen generate
+# Rename the app: change PRODUCT_NAME below and AppIdentity.name in Packages/VesselCore.
+name: VESSEL
+options:
+  bundleIdPrefix: com.hasidesigns
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+  configs:
+    Release:
+      SWIFT_COMPILATION_MODE: wholemodule
+      ONLY_ACTIVE_ARCH: NO
+
+packages:
+  VesselCore:
+    path: Packages/VesselCore
+
+targets:
+  VESSEL:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+    dependencies:
+      - package: VesselCore
+        product: VesselCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: VESSEL
+        CFBundleName: VESSEL
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.games
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSHumanReadableCopyright: "VESSEL is free software (MIT). Wine is LGPL. Game Porting Toolkit belongs to Apple."
+        NSSupportsAutomaticGraphicsSwitching: true
+        LSSupportsGameMode: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Windows Program
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            CFBundleTypeExtensions: [exe, msi]
+    settings:
+      base:
+        PRODUCT_NAME: VESSEL
+        PRODUCT_BUNDLE_IDENTIFIER: com.hasidesigns.vessel
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: NO
+        COMBINE_HIDPI_IMAGES: YES
+        # Universal so Intel Macs can launch and see the "unsupported" screen instead of failing silently.
+        ARCHS: "arm64 x86_64"
+
+  VESSELUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: VESSEL
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hasidesigns.vessel.uitests
+        TEST_TARGET_NAME: VESSEL
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  VESSEL:
+    build:
+      targets:
+        VESSEL: all
+        VESSELUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - VESSELUITests
+    archive:
+      config: Release
