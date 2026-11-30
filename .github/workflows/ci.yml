@@ -117,7 +117,11 @@ jobs:
       - name: Run hello.exe inside the bottle
         run: |
           Packages/VesselCore/.build/release/vesselctl run "${{ steps.bottle.outputs.id }}" "$PWD/testbin/hello.exe" \
-            --expect "Hello from VESSEL!" --timeout 300
+            --expect "Hello from VESSEL! Windows 10.0" --expect 'arg[3]=C:\My Saves' --args '-fps 60 "C:\My Saves"' --timeout 300
+      - name: Anti-cheat detector on fixture folders
+        run: |
+          out=$(Packages/VesselCore/.build/release/vesselctl anticheat Packages/VesselCore/Tests/VesselCoreTests/Fixtures/AntiCheat/EACGame)
+          echo "$out"; echo "$out" | grep -q "Easy Anti-Cheat"
       - name: Scan bottle library
         run: Packages/VesselCore/.build/release/vesselctl scan "${{ steps.bottle.outputs.id }}"
       - name: Kill all Wine processes

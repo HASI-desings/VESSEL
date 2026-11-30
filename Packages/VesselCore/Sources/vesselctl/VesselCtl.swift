@@ -41,7 +41,7 @@ struct VesselCtl {
                 guard args.count >= 3, let id = UUID(uuidString: args[1]) else { usage(); exit(64) }
                 let bottle = try store.bottle(id)
                 let program = URL(fileURLWithPath: args[2])
-                let expect = value(of: "--expect", in: args)
+                let expectations = values(of: "--expect", in: args)
                 var settings = GameSettings()
                 settings.backend = .wineD3D
                 settings.launchArguments = value(of: "--args", in: args) ?? ""
@@ -66,7 +66,7 @@ struct VesselCtl {
                     throw VesselError.processTimedOut(program.lastPathComponent)
                 }
                 print("EXIT_CODE=\(code)")
-                if let expect, !log.contains(expect) {
+                for expect in expectations where !log.contains(expect) {
                     throw VesselError.processFailed(command: program.lastPathComponent, exitCode: code,
                                                     output: "Expected output “\(expect)” not found in log")
                 }
@@ -106,6 +106,10 @@ struct VesselCtl {
     static func value(of flag: String, in args: [String]) -> String? {
         guard let index = args.firstIndex(of: flag), index + 1 < args.count else { return nil }
         return args[index + 1]
+    }
+
+    static func values(of flag: String, in args: [String]) -> [String] {
+        args.indices.compactMap { i in args[i] == flag && i + 1 < args.count ? args[i + 1] : nil }
     }
 
     static func usage() {

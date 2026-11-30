@@ -68,8 +68,28 @@ public final class RuntimeManager: @unchecked Sendable {
     public var infoFile: URL { paths.runtimeRoot.appendingPathComponent("runtime.json") }
     public var archiveURL: URL { paths.downloadsRoot.appendingPathComponent(manifest.archiveFileName) }
 
+    private let cacheLock = NSLock()
+    private var cachedInfo: RuntimeInfo??
+
+    /// Installed runtime metadata, cached in memory (views query this on every render).
     public func info() -> RuntimeInfo? {
-        (try? JSONStore.load(RuntimeInfo.self, from: infoFile)) ?? nil
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        if let cachedInfo { return cachedInfo }
+        let loaded = (try? JSONStore.load(RuntimeInfo.self, from: infoFile)) ?? nil
+        cachedInfo = .some(loaded)
+        return loaded
+    }
+
+    private func store(_ info: RuntimeInfo?) throws {
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        if let info {
+            try JSONStore.save(info, to: infoFile)
+        } else if FileManager.default.fileExists(atPath: infoFile.path) {
+            try? FileManager.default.removeItem(at: infoFile)
+        }
+        cachedInfo = .some(info)
     }
 
     public var isInstalled: Bool {
@@ -158,7 +178,7 @@ public final class RuntimeManager: @unchecked Sendable {
         let previousGPTK = info()?.gptk
         let newInfo = RuntimeInfo(version: manifest.version, flavor: manifest.flavor, sha256: manifest.sha256,
                                   installedAt: Date(), wineVersionString: version, gptk: nil)
-        try JSONStore.save(newInfo, to: infoFile)
+        try store(newInfo)
         try? fm.removeItem(at: archive) // keep the cache small; the runtime itself is what matters
 
         // Re-apply a previously imported toolkit onto the fresh runtime.
@@ -208,12 +228,13 @@ public final class RuntimeManager: @unchecked Sendable {
         }
         guard var current = info() else { throw VesselError.runtimeNotInstalled }
         current.gptk = gptk
-        try JSONStore.save(current, to: infoFile)
+        try store(current)
     }
 
     public func removeRuntime() throws {
         let fm = FileManager.default
-        for url in [baseDirectory, metalDirectory, infoFile] where fm.fileExists(atPath: url.path) {
+        try store(nil)
+        for url in [baseDirectory, metalDirectory] where fm.fileExists(atPath: url.path) {
             do { try fm.removeItem(at: url) } catch {
                 throw VesselError.fileSystem("Could not remove \(url.lastPathComponent).")
             }
