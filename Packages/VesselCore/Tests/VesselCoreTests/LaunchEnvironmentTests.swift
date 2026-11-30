@@ -18,6 +18,7 @@ final class LaunchEnvironmentTests: XCTestCase {
         XCTAssertEqual(config.environment["WINEESYNC"], "1")
         XCTAssertEqual(config.environment["WINEMSYNC"], "1")
         XCTAssertNil(config.environment["MTL_HUD_ENABLED"])
+        XCTAssertNil(config.environment["WINE_D3D_CONFIG"], "D3DMetal does not use WineD3D")
         XCTAssertNil(config.environment["SECRET_TOKEN"], "Unrelated host variables must not leak into games")
         XCTAssertEqual(config.environment["HOME"], "/Users/me")
         XCTAssertTrue(config.environment["PATH"]?.hasPrefix("/VESSEL/Runtime/d3dmetal/bin:") ?? false)
@@ -44,6 +45,8 @@ final class LaunchEnvironmentTests: XCTestCase {
         XCTAssertEqual(config.environment["DXVK_HUD"], "1")
         XCTAssertNil(config.environment["bad key"])
         XCTAssertNil(config.environment["DYLD_FALLBACK_LIBRARY_PATH"], "WineD3D needs no D3DMetal library path")
+        XCTAssertEqual(config.environment["WINE_D3D_CONFIG"], "renderer=vulkan",
+                       "The pinned Wine build has no OpenGL, so WineD3D must use Vulkan")
         XCTAssertEqual(config.arguments, [game.path, "-windowed", #"-profile C:\My Saves"#, "-fps", "60"])
     }
 

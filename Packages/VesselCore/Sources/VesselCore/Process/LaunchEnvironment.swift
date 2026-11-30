@@ -45,6 +45,12 @@ public enum LaunchEnvironment {
         env["WINEPREFIX"] = prefix.path
         env["WINEDEBUG"] = verbose ? "warn+all,+loaddll,+seh" : "fixme-all"
         env["PATH"] = runtime.appendingPathComponent("bin").path + ":" + (env["PATH"] ?? "/usr/bin:/bin")
+        if backend == .wineD3D {
+            // The pinned Gcenx build is compiled without OpenGL, so WineD3D's default GL renderer
+            // cannot create Direct3D 10/11 devices ("DX11 feature level 10.0 is required").
+            // Its Vulkan renderer (via MoltenVK) works instead.
+            env["WINE_D3D_CONFIG"] = "renderer=vulkan"
+        }
         if backend == .d3dMetal {
             let lib = runtime.appendingPathComponent("lib")
             env["DYLD_FALLBACK_LIBRARY_PATH"] = [lib.appendingPathComponent("external").path, lib.path, "/usr/lib"]

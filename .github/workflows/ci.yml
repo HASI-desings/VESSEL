@@ -77,10 +77,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64 >/dev/null
       - run: x86_64-w64-mingw32-gcc -O2 -static -o hello.exe Tests/Integration/hello.c && file hello.exe
+      - run: x86_64-w64-mingw32-gcc -O2 -o d3d11test.exe Tests/Integration/d3d11test.c -ld3d11 && file d3d11test.exe
       - uses: actions/upload-artifact@v4
         with:
           name: hello-exe
-          path: hello.exe
+          path: |
+            hello.exe
+            d3d11test.exe
 
   integration:
     name: Integration · real Wine runtime + bottle + launch
@@ -118,6 +121,11 @@ jobs:
         run: |
           Packages/VesselCore/.build/release/vesselctl run "${{ steps.bottle.outputs.id }}" "$PWD/testbin/hello.exe" \
             --expect "Hello from VESSEL! Windows 10.0" --expect 'arg[3]=C:\My Saves' --args '-fps 60 "C:\My Saves"' --timeout 300
+      - name: Direct3D 11 device (WineD3D → Vulkan/MoltenVK)
+        run: |
+          ls Packages/../vessel-home/Runtime/wined3d/lib | grep -i -E "vulkan|molten" || echo "no vulkan libs at top level"
+          Packages/VesselCore/.build/release/vesselctl run "${{ steps.bottle.outputs.id }}" "$PWD/testbin/d3d11test.exe" \
+            --expect "D3D11 OK" --timeout 300
       - name: Anti-cheat detector on fixture folders
         run: |
           out=$(Packages/VesselCore/.build/release/vesselctl anticheat Packages/VesselCore/Tests/VesselCoreTests/Fixtures/AntiCheat/EACGame)
