@@ -3,6 +3,9 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # Pushing a change to RELEASE_VERSION on a branch publishes that version (tag created by the workflow).
+    paths: ['RELEASE_VERSION']
+    branches: ['**']
   workflow_dispatch:
     inputs:
       tag:
@@ -21,15 +24,15 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
+      - uses: actions/checkout@v4
       - name: Resolve tag
         id: tag
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          if [ -n "${{ github.event.inputs.tag }}" ]; then TAG="${{ github.event.inputs.tag }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"
+          else TAG="v$(tr -d '[:space:]' < RELEASE_VERSION)"; fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.tag.outputs.tag }}
       - name: Core unit tests
         working-directory: Packages/VesselCore
         run: swift test -Xswiftc -warnings-as-errors
@@ -95,6 +98,6 @@ jobs:
             gh release upload "$TAG" dist/VESSEL-*.dmg dist/VESSEL-*.dmg.sha256 --clobber
             gh release edit "$TAG" --notes-file dist/notes.md
           else
-            gh release create "$TAG" dist/VESSEL-*.dmg dist/VESSEL-*.dmg.sha256 \
+            gh release create "$TAG" dist/VESSEL-*.dmg dist/VESSEL-*.dmg.sha256 --target "$GITHUB_SHA" \
               --title "VESSEL ${{ steps.tag.outputs.version }}" --notes-file dist/notes.md
           fi
