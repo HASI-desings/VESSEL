@@ -10,12 +10,14 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var useSteamGridDB: Bool = false
     public var reduceMotion: Bool = false
     public var defaultBottleID: UUID?
+    /// One-time switch of existing games from exclusive fullscreen to the screen-sized desktop (v1.2).
+    public var displayModeMigrated: Bool = false
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
         case customDataRoot, checkRuntimeUpdates, stopGamesOnQuit, defaultBackend
-        case defaultWindowsVersion, useSteamGridDB, reduceMotion, defaultBottleID
+        case defaultWindowsVersion, useSteamGridDB, reduceMotion, defaultBottleID, displayModeMigrated
     }
 
     public init(from decoder: Decoder) throws {
@@ -29,6 +31,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         useSteamGridDB = try c.decodeIfPresent(Bool.self, forKey: .useSteamGridDB) ?? d.useSteamGridDB
         reduceMotion = try c.decodeIfPresent(Bool.self, forKey: .reduceMotion) ?? d.reduceMotion
         defaultBottleID = try c.decodeIfPresent(UUID.self, forKey: .defaultBottleID)
+        displayModeMigrated = try c.decodeIfPresent(Bool.self, forKey: .displayModeMigrated) ?? d.displayModeMigrated
     }
 
     public var dataRootURL: URL? {

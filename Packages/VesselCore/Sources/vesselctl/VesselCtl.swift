@@ -45,6 +45,7 @@ struct VesselCtl {
                 var settings = GameSettings()
                 settings.backend = GraphicsBackend(rawValue: value(of: "--backend", in: args) ?? "") ?? .wineD3D
                 settings.launchArguments = value(of: "--args", in: args) ?? ""
+                settings.windowMode = .fullscreen
                 let process = try await service.launch(program: program, in: bottle, settings: settings,
                                                        displayName: program.deletingPathExtension().lastPathComponent)
                 let timeout = Double(value(of: "--timeout", in: args) ?? "") ?? 180

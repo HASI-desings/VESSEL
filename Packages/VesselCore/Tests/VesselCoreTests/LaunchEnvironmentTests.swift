@@ -8,7 +8,9 @@ final class LaunchEnvironmentTests: XCTestCase {
     let host = ["PATH": "/usr/bin:/bin", "HOME": "/Users/me", "SECRET_TOKEN": "nope", "USER": "me"]
 
     func testDefaults() {
-        let config = LaunchEnvironment.build(wine: wine, prefix: prefix, program: game, settings: GameSettings(),
+        var plain = GameSettings()
+        plain.windowMode = .fullscreen
+        let config = LaunchEnvironment.build(wine: wine, prefix: prefix, program: game, settings: plain,
                                              effectiveBackend: .d3dMetal, host: host)
         XCTAssertEqual(config.executable, wine)
         XCTAssertEqual(config.arguments, [game.path])
@@ -35,6 +37,7 @@ final class LaunchEnvironmentTests: XCTestCase {
         settings.verboseLogging = true
         settings.launchArguments = #"-windowed "-profile C:\My Saves" -fps 60"#
         settings.environment = ["WINEDEBUG": "-all", "DXVK_HUD": "1", "bad key": "x", "": "y"]
+        settings.windowMode = .fullscreen
         let config = LaunchEnvironment.build(wine: wine, prefix: prefix, program: game, settings: settings,
                                              effectiveBackend: .wineD3D, host: host)
         XCTAssertNil(config.environment["WINEESYNC"])
@@ -83,6 +86,13 @@ final class LaunchEnvironmentTests: XCTestCase {
         XCTAssertEqual(config.arguments, ["explorer", "/desktop=VESSEL,2560x1440", game.path])
     }
 
+    func testFullscreenWindowUsesScreenSizedDesktop() {
+        XCTAssertEqual(GameSettings().windowMode, .desktop, "New games default to the most compatible mode")
+        let config = LaunchEnvironment.build(wine: wine, prefix: prefix, program: game, settings: GameSettings(),
+                                             effectiveBackend: .dxvk, host: host, screenResolution: "3024x1964")
+        XCTAssertEqual(config.arguments, ["explorer", "/desktop=VESSEL,3024x1964", game.path])
+    }
+
     func testInvalidResolutionFallsBack() {
         var settings = GameSettings()
         settings.virtualDesktopResolution = "huge"
@@ -90,12 +100,14 @@ final class LaunchEnvironmentTests: XCTestCase {
     }
 
     func testInstallerKinds() {
+        var plain = GameSettings()
+        plain.windowMode = .fullscreen
         let msi = URL(fileURLWithPath: "/tmp/Setup.msi")
         let bat = URL(fileURLWithPath: "/tmp/run.bat")
-        XCTAssertEqual(LaunchEnvironment.build(wine: wine, prefix: prefix, program: msi, settings: GameSettings(),
+        XCTAssertEqual(LaunchEnvironment.build(wine: wine, prefix: prefix, program: msi, settings: plain,
                                                effectiveBackend: .wineD3D, host: host).arguments,
                        ["msiexec", "/i", msi.path])
-        XCTAssertEqual(LaunchEnvironment.build(wine: wine, prefix: prefix, program: bat, settings: GameSettings(),
+        XCTAssertEqual(LaunchEnvironment.build(wine: wine, prefix: prefix, program: bat, settings: plain,
                                                effectiveBackend: .wineD3D, host: host).arguments,
                        ["cmd", "/c", bat.path])
         XCTAssertNil(ProgramKind(url: URL(fileURLWithPath: "/tmp/readme.txt")))
@@ -111,9 +123,11 @@ final class LaunchEnvironmentTests: XCTestCase {
     }
 
     func testCommandLineIsQuoted() {
+        var plain = GameSettings()
+        plain.windowMode = .fullscreen
         let config = LaunchEnvironment.build(wine: wine, prefix: prefix,
                                              program: URL(fileURLWithPath: "/Games/My Game/game.exe"),
-                                             settings: GameSettings(), effectiveBackend: .wineD3D, host: host)
+                                             settings: plain, effectiveBackend: .wineD3D, host: host)
         XCTAssertEqual(config.commandLine, "/VESSEL/Runtime/d3dmetal/bin/wine '/Games/My Game/game.exe'")
     }
 }

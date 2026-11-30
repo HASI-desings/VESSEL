@@ -71,7 +71,8 @@ public enum LaunchEnvironment {
     /// - Per-game custom variables are applied last so power users can override anything.
     public static func build(wine: URL, prefix: URL, program: URL, settings: GameSettings,
                              effectiveBackend: GraphicsBackend, host: [String: String],
-                             desktopName: String = AppIdentity.name) -> LaunchConfiguration {
+                             desktopName: String = AppIdentity.name,
+                             screenResolution: String? = nil) -> LaunchConfiguration {
         var env = wineEnvironment(wine: wine, prefix: prefix, host: host,
                                   backend: effectiveBackend, verbose: settings.verboseLogging)
         if settings.esync { env["WINEESYNC"] = "1" }
@@ -94,10 +95,14 @@ public enum LaunchEnvironment {
         programArgs += ArgumentParser.split(settings.launchArguments)
 
         let arguments: [String]
-        if settings.windowMode == .windowed {
-            let safeName = desktopName.replacingOccurrences(of: ",", with: " ")
+        let safeName = desktopName.replacingOccurrences(of: ",", with: " ")
+        switch settings.windowMode {
+        case .windowed:
             arguments = ["explorer", "/desktop=\(safeName),\(settings.sanitizedResolution)"] + programArgs
-        } else {
+        case .desktop:
+            let size = screenResolution ?? settings.sanitizedResolution
+            arguments = ["explorer", "/desktop=\(safeName),\(size)"] + programArgs
+        case .fullscreen:
             arguments = programArgs
         }
         let workingDirectory = program.deletingLastPathComponent()

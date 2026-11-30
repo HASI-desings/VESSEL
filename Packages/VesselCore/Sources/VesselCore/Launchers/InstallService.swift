@@ -42,6 +42,7 @@ public final class InstallService: @unchecked Sendable {
         progress(.running(launcher.name))
         var settings = GameSettings()
         settings.backend = .wineD3D
+        settings.windowMode = .fullscreen
         settings.launchArguments = launcher.installerArguments.joined(separator: " ")
         let process = try await bottles.launch(program: installer, in: bottle, settings: settings,
                                                displayName: "\(launcher.name) installer")
@@ -67,6 +68,7 @@ public final class InstallService: @unchecked Sendable {
         progress(.running(url.lastPathComponent))
         var settings = GameSettings()
         settings.backend = .wineD3D
+        settings.windowMode = .fullscreen
         let process = try await bottles.launch(program: url, in: bottle, settings: settings,
                                                displayName: "Installer \(url.deletingPathExtension().lastPathComponent)")
         let code = await process.waitForExitTerminatingOnCancel()

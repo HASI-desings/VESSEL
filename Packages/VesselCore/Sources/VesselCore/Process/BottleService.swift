@@ -133,7 +133,8 @@ public final class BottleService: @unchecked Sendable {
 
     /// Starts a program (game, launcher, installer or tool) without waiting for it.
     public func launch(program: URL, in bottle: Bottle, settings: GameSettings,
-                       displayName: String, gameID: UUID? = nil) async throws -> WineProcess {
+                       displayName: String, gameID: UUID? = nil,
+                       screenResolution: String? = nil) async throws -> WineProcess {
         guard FileManager.default.fileExists(atPath: program.path) else {
             throw VesselError.executableNotFound(program.path)
         }
@@ -150,7 +151,7 @@ public final class BottleService: @unchecked Sendable {
         }
         let config = LaunchEnvironment.build(wine: wine, prefix: location.directory, program: program,
                                              settings: settings, effectiveBackend: backend,
-                                             host: hostEnvironment)
+                                             host: hostEnvironment, screenResolution: screenResolution)
         var meta = header(bottle: bottle, backend: backend)
         meta["Requested backend"] = settings.backend.shortName
         meta["Program"] = program.path

@@ -105,6 +105,28 @@ final class AppModel: ObservableObject {
         self.library = LibraryStore(paths: paths)
         self.artwork = ArtworkService(paths: paths)
         reload()
+        migrateDisplayModeIfNeeded()
+    }
+
+    /// v1.2: exclusive fullscreen often shows a black or partly drawn picture under Wine on macOS,
+    /// so existing games move once to the screen-sized "Fullscreen window" mode.
+    private func migrateDisplayModeIfNeeded() {
+        guard !settings.displayModeMigrated else { return }
+        let migrated = games.map { game -> Game in
+            var updated = game
+            if updated.settings.windowMode == .fullscreen { updated.settings.windowMode = .desktop }
+            return updated
+        }
+        if migrated != games {
+            do {
+                try library.save(migrated)
+                games = migrated
+            } catch {
+                return
+            }
+        }
+        settings.displayModeMigrated = true
+        saveSettings()
     }
 
     private func configureServices() {
@@ -559,7 +581,8 @@ final class AppModel: ObservableObject {
             do {
                 let process = try await bottleService.launch(program: game.executableURL, in: bottle,
                                                               settings: game.settings, displayName: game.name,
-                                                              gameID: game.id)
+                                                              gameID: game.id,
+                                                              screenResolution: Self.screenResolution(retina: game.settings.retinaMode))
                 if var current = self.game(game.id) {
                     current.lastPlayed = Date()
                     update(current)
@@ -583,6 +606,13 @@ final class AppModel: ObservableObject {
             }
             reload()
         }
+    }
+
+    /// The main display's size in the pixels Wine will see (Retina mode → physical pixels).
+    static func screenResolution(retina: Bool) -> String? {
+        guard let screen = NSScreen.main else { return nil }
+        let scale = retina ? screen.backingScaleFactor : 1
+        return "\(Int(screen.frame.width * scale))x\(Int(screen.frame.height * scale))"
     }
 
     func stop(_ game: Game) {

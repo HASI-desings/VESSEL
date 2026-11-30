@@ -1,9 +1,21 @@
 import Foundation
 
 public enum WindowMode: String, Codable, CaseIterable, Sendable, Identifiable {
-    case fullscreen, windowed
+    /// A Wine desktop sized to the Mac's screen. The game never changes the display resolution,
+    /// which avoids black or offset pictures with exclusive fullscreen under Wine on macOS.
+    case desktop
+    /// The game's own exclusive fullscreen.
+    case fullscreen
+    /// A Wine desktop window at a chosen resolution.
+    case windowed
     public var id: String { rawValue }
-    public var displayName: String { self == .fullscreen ? "Fullscreen" : "Windowed (virtual desktop)" }
+    public var displayName: String {
+        switch self {
+        case .desktop: return "Fullscreen window"
+        case .fullscreen: return "Exclusive fullscreen"
+        case .windowed: return "Windowed"
+        }
+    }
 }
 
 /// Per-game launch options. Decoding tolerates missing keys so older library files keep working.
@@ -14,7 +26,7 @@ public struct GameSettings: Codable, Hashable, Sendable {
     public var retinaMode: Bool = false
     public var metalHUD: Bool = false
     public var advertiseAVX: Bool = false
-    public var windowMode: WindowMode = .fullscreen
+    public var windowMode: WindowMode = .desktop
     public var virtualDesktopResolution: String = "1920x1080"
     public var launchArguments: String = ""
     public var environment: [String: String] = [:]

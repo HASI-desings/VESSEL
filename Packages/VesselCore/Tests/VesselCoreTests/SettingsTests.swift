@@ -58,7 +58,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.backend, .wineD3D)
         XCTAssertTrue(settings.retinaMode)
         XCTAssertTrue(settings.esync)
-        XCTAssertEqual(settings.windowMode, .fullscreen)
+        XCTAssertEqual(settings.windowMode, .desktop)
     }
 
     func testPathsHonourOverride() {

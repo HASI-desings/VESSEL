@@ -75,6 +75,12 @@ struct GameSettingsView: View {
                             .pickerStyle(.segmented)
                             .labelsHidden()
                         }
+                        Text(draft.settings.windowMode == .desktop
+                             ? "Recommended. The game fills your screen without changing the display resolution — fixes black or partly-drawn screens."
+                             : draft.settings.windowMode == .fullscreen
+                                ? "The game's own fullscreen. If the picture is black or only partly visible, use Fullscreen window."
+                                : "A window at the resolution below.")
+                            .font(.system(size: 11)).foregroundStyle(Theme.smoke)
                         if draft.settings.windowMode == .windowed {
                             labeled("Resolution") {
                                 TextField("1920x1080", text: $draft.settings.virtualDesktopResolution).vesselField().frame(width: 160)

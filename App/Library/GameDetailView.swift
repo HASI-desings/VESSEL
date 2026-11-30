@@ -172,7 +172,7 @@ struct GameDetailView: View {
             Overline(text: "Details", color: Theme.smoke)
             row("Executable", game.executablePath)
             row("Graphics", game.settings.backend.displayName + (model.isToolkitInstalled || game.settings.backend != .d3dMetal ? "" : " → DXVK until D3DMetal is imported"))
-            row("Display", game.settings.windowMode == .fullscreen ? "Fullscreen" : "Windowed · \(game.settings.sanitizedResolution)")
+            row("Display", game.settings.windowMode == .windowed ? "Windowed · \(game.settings.sanitizedResolution)" : game.settings.windowMode.displayName)
             row("Sync", [game.settings.esync ? "ESync" : nil, game.settings.msync ? "MSync" : nil].compactMap { $0 }.joined(separator: " + ").ifEmpty("Off"))
             if !game.settings.launchArguments.isEmpty { row("Arguments", game.settings.launchArguments) }
         }
